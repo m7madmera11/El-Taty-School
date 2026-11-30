@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية</title>
+<meta name="description" content="الموقع الرسمي لمدرسة الشهيد إسماعيل أحمد الطنطي الثانوية - سبك الأحد - أشمون - المنوفية">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap bar">
+    <a href="#home" class="brand"><img src="logo.png" alt="شعار المدرسة"><span id="brandName">مدرسة الشهيد إسماعيل أحمد الطنطي</span></a>
+    <nav class="links" id="nav">
+      <a href="#about">عن المدرسة</a>
+      <a href="#teachers">المعلمون</a>
+      <a href="#subjects">المواد</a>
+      <a href="#news">الأخبار</a>
+      <a href="#gallery">المعرض</a>
+      <a href="#contact">تواصل معنا</a>
+    </nav>
+    <button class="burger" id="burger" aria-label="القائمة"><span></span></button>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="home">
+  <div class="wrap grid">
+    <div>
+      <span class="tag" id="district"></span>
+      <h1 id="heroTitle"></h1>
+      <p id="slogan"></p>
+      <div class="btns">
+        <a class="btn clay" href="#about">اكتشف مدرستنا</a>
+        <a class="btn ghost" href="#contact">تواصل معنا</a>
+      </div>
+    </div>
+    <div class="logo-box"><img src="logo.png" alt="شعار مدرسة الشهيد إسماعيل أحمد الطنطي"></div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <div class="head"><h2>عن المدرسة</h2></div>
+    <div class="about">
+      <div><p id="about1"></p><p id="about2"></p></div>
+      <div class="photo" id="aboutPhoto" hidden><img alt="من داخل المدرسة"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+</section>
+
+<section class="alt" id="teachers">
+  <div class="wrap">
+    <div class="head"><h2>هيئة التدريس</h2><p>معلمون يتابعون طلابهم بخبرة واهتمام</p></div>
+    <div class="cards" id="teacherList"></div>
+  </div>
+</section>
+
+<section id="subjects">
+  <div class="wrap">
+    <div class="head"><h2>المواد الدراسية</h2><p>مناهج وزارة التربية والتعليم، مع اهتمام خاص باللغات والتكنولوجيا</p></div>
+    <div class="subjects" id="subjectList"></div>
+    <div class="portal" id="portal" hidden><a class="btn dark" id="portalLink" target="_blank" rel="noopener">الدخول لبوابة التعليم الإلكتروني</a></div>
+  </div>
+</section>
+
+<section class="alt" id="news">
+  <div class="wrap">
+    <div class="head"><h2>أخبار وإعلانات المدرسة</h2><p>تابع آخر المستجدات والإعلانات الهامة</p></div>
+    <div class="news-list" id="newsList"></div>
+  </div>
+</section>
+
+<section id="gallery">
+  <div class="wrap">
+    <div class="head"><h2>المعرض</h2><p>لحظات وأنشطة من حياة مدرستنا</p></div>
+    <div class="gal" id="galList"></div>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div class="wrap">
+    <div class="head"><h2>يسعدنا تواصلكم</h2><p>نحن هنا للإجابة على استفساراتكم وملاحظاتكم دائماً</p></div>
+    <div class="ccards" id="ccards"></div>
+    <div class="map" id="mapBox" hidden><iframe id="mapFrame" loading="lazy" title="موقع المدرسة" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© <span id="year"></span> <span id="footName"></span>. جميع الحقوق محفوظة.</p>
+    <p id="designers" style="margin-top:6px"></p>
+  </div>
+</footer>
+
+<button class="up" id="up" aria-label="للأعلى">↑</button>
+<div class="lightbox" id="lb"><div><img id="lbImg" alt=""><p id="lbCap"></p></div></div>
+
+<script type="module" src="site.js"></script>
+</body>
+</html>
