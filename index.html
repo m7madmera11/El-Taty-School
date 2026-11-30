@@ -64,7 +64,7 @@
 
 <section id="subjects">
   <div class="wrap">
-    <div class="head"><h2>المواد الدراسية</h2><p>مناهج وزارة التربية والتعليم، مع اهتمام خاص باللغات والتكنولوجيا</p></div>
+    <div class="head"><h2>المواد الدراسية</h2><p>اضغط على المادة لتعرف معلميها</p></div>
     <div class="subjects" id="subjectList"></div>
     <div class="portal" id="portal" hidden><a class="btn dark" id="portalLink" target="_blank" rel="noopener">الدخول لبوابة التعليم الإلكتروني</a></div>
   </div>
@@ -101,6 +101,7 @@
 </footer>
 
 <button class="up" id="up" aria-label="للأعلى">↑</button>
+<div class="modal" id="sm"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="smTitle"><button class="close" id="smClose" aria-label="إغلاق">✕</button><h3 id="smTitle"></h3><p class="sub">معلمو المادة</p><div id="smList"></div></div></div>
 <div class="lightbox" id="lb"><div><img id="lbImg" alt=""><p id="lbCap"></p></div></div>
 
 <script type="module" src="site.js"></script>

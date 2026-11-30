@@ -37,10 +37,14 @@ function render(d) {
   });
 
   const sl = $('subjectList'); sl.textContent = '';
+  const key = (s) => (s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, '').replace(/^ال/, '');
   d.subjects.forEach((n, idx) => {
-    const c = el('div', 'subject'), i = el('i', '', ICONS[idx % ICONS.length]);
+    const c = el('button', 'subject'), i = el('i', '', ICONS[idx % ICONS.length]);
+    c.type = 'button';
     i.style.background = COLORS[idx % COLORS.length];
-    c.append(i, el('span', '', n)); sl.append(c);
+    c.append(i, el('span', '', n), el('em', '', '‹'));
+    c.onclick = () => openSubject(n, d.teachers.filter((t) => key(t.subject) === key(n)));
+    sl.append(c);
   });
   $('portal').hidden = !d.portalUrl;
   if (d.portalUrl) $('portalLink').href = d.portalUrl;
@@ -85,3 +89,21 @@ $('lb').onclick = () => $('lb').classList.remove('on');
 const up = $('up');
 addEventListener('scroll', () => up.classList.toggle('on', scrollY > 500), { passive: true });
 up.onclick = () => scrollTo({ top: 0 });
+
+function openSubject(name, list) {
+  $('smTitle').textContent = name;
+  const box = $('smList'); box.textContent = '';
+  if (!list.length) box.append(el('div', 'empty', 'لم يتم إضافة معلمي هذه المادة بعد'));
+  list.forEach((t, i) => {
+    const c = el('div', 'teacher' + (i === 0 ? ' first' : '')), a = el('div', 'avatar', t.name.replace(/^(أ\.|أ\/|د\.|م\.)\s*/, '').charAt(0));
+    const b = el('div'); b.append(el('b', '', t.name));
+    if (i === 0) b.append(el('span', '', 'المعلم الأول للمادة'));
+    c.append(a, b); box.append(c);
+  });
+  $('sm').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+const closeSubject = () => { $('sm').classList.remove('on'); document.body.style.overflow = ''; };
+$('smClose').onclick = closeSubject;
+$('sm').onclick = (e) => { if (e.target === $('sm')) closeSubject(); };
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSubject(); });

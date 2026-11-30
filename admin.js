@@ -1,3 +1,4 @@
+import { adminEmail } from './firebase-config.js';
 import { configured, loadSite, saveSite, addPhoto, deletePhoto, setCaption, login, logout, onUser } from './firebase.js';
 
 const $ = (id) => document.getElementById(id);
@@ -7,7 +8,7 @@ let G = [];        // صور المعرض [{id, data, caption}]
 if (!configured) $('cfgWarn').hidden = false;
 
 const ERR = {
-  'auth/invalid-credential': 'الإيميل أو كلمة المرور غلط',
+  'auth/invalid-credential': 'كلمة المرور غلط',
   'auth/invalid-email': 'الإيميل مكتوب غلط',
   'auth/too-many-requests': 'محاولات كتير، جرّب بعد شوية',
   'auth/network-request-failed': 'مفيش اتصال بالإنترنت',
@@ -18,7 +19,7 @@ const errMsg = (e) => ERR[e.code] || ERR[(e.code || '').replace('firestore/', ''
 $('loginBtn').onclick = async () => {
   $('loginErr').textContent = '';
   if (!configured) { $('loginErr').textContent = 'Firebase لسه مش مربوط'; return; }
-  try { await login($('em').value.trim(), $('pw').value); }
+  try { await login(adminEmail, $('pw').value); }
   catch (e) { $('loginErr').textContent = errMsg(e); }
 };
 $('pw').onkeydown = (e) => { if (e.key === 'Enter') $('loginBtn').click(); };
@@ -47,16 +48,26 @@ async function start() {
 const mk = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const inp = (val, ph, on, extra = {}) => mk('input', { value: val || '', placeholder: ph, oninput: (e) => on(e.target.value), ...extra });
 
+function subjSelect(t) {
+  const sel = mk('select', { onchange: (e) => (t.subject = e.target.value) });
+  const names = D.subjects.filter(Boolean);
+  if (t.subject && !names.includes(t.subject)) names.push(t.subject);
+  sel.append(mk('option', { value: '', textContent: '— اختر المادة —' }));
+  names.forEach((n) => sel.append(mk('option', { value: n, textContent: n, selected: n === t.subject })));
+  return sel;
+}
+
 function drawTeachers() {
   const box = $('teachers'); box.textContent = '';
   D.teachers.forEach((t, i) => {
-    box.append(mk('div', { className: 'row' }, inp(t.name, 'اسم المعلم (مثال: أ. أحمد محمد)', (v) => (t.name = v)), inp(t.subject, 'المادة', (v) => (t.subject = v)),
+    box.append(mk('div', { className: 'row' }, inp(t.name, 'اسم المعلم (مثال: أ. أحمد محمد)', (v) => (t.name = v)), subjSelect(t),
       mk('button', { className: 'x', textContent: 'حذف', onclick: () => { D.teachers.splice(i, 1); drawTeachers(); } })));
   });
 }
 $('addTeacher').onclick = () => { D.teachers.push({ name: '', subject: '' }); drawTeachers(); };
 
 function drawSubjects() {
+  if (D.teachers) drawTeachers();
   const box = $('subjects'); box.textContent = '';
   D.subjects.forEach((s, i) => box.append(mk('div', { className: 'row one' }, inp(s, 'اسم المادة', (v) => (D.subjects[i] = v)),
     mk('button', { className: 'x', textContent: 'حذف', onclick: () => { D.subjects.splice(i, 1); drawSubjects(); } }))));
