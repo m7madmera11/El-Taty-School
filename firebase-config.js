@@ -8,4 +8,4 @@ export const firebaseConfig = {
 };
 
 // إيميل الأدمن (نفس اللي في Authentication وفي قواعد Firestore). الدخول بقى بكلمة المرور بس.
-export const adminEmail = 'PUT_ADMIN_EMAIL_HERE';
+export const adminEmail = 'm7madmera11@gmail.com';
