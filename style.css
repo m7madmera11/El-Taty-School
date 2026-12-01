@@ -161,3 +161,7 @@ footer b { color: #fff; font-weight: 500; }
 
 .teacher a.tel { display: block; direction: ltr; unicode-bidi: plaintext; text-align: right; margin-top: 2px; color: var(--ink-2); font-weight: 700; text-decoration: none; letter-spacing: .3px; }
 .teacher a.tel::before { content: '☎ '; color: var(--clay); }
+
+.wa { display: grid; gap: 8px; margin-top: 4px; }
+.wa a { display: block; text-decoration: none; background: #25a05a; color: #fff; padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: 16px; }
+.wa a:hover { background: #1e8a4c; }

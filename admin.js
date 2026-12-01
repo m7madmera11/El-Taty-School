@@ -33,6 +33,7 @@ onUser(async (user) => {
 
 const bind = { st_students: ['stats', 'students'], st_success: ['stats', 'success'], st_subjects: ['stats', 'subjects'], st_teachers: ['stats', 'teachers'],
   c_phone: ['contact', 'phone'], c_address: ['contact', 'address'], c_facebook: ['contact', 'facebook'], c_mapLink: ['contact', 'mapLink'], c_mapEmbed: ['contact', 'mapEmbed'],
+  c_waParents: ['contact', 'waParents'], c_waBoys: ['contact', 'waBoys'], c_waGirls: ['contact', 'waGirls'],
   s_name: ['school', 'name'], s_district: ['school', 'district'], s_slogan: ['school', 'slogan'], s_about1: ['school', 'about1'], s_about2: ['school', 'about2'] };
 
 async function start() {

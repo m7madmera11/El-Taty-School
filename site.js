@@ -75,6 +75,12 @@ function render(d) {
   if (c.address) { const w = el('div'); w.append(el('div', '', c.address)); if (c.mapLink) { const a = el('a', '', 'عرض على الخريطة'); a.href = c.mapLink; a.target = '_blank'; a.rel = 'noopener'; w.append(a); } card('العنوان', w); }
   if (c.phone) { const a = el('a', 'num', c.phone); a.href = 'tel:' + c.phone.replace(/[^\d+]/g, ''); card('الهاتف', a); }
   if (c.facebook) { const a = el('a', '', 'زيارة صفحتنا على فيسبوك'); a.href = c.facebook; a.target = '_blank'; a.rel = 'noopener'; card('فيسبوك', a); }
+  const wa = [['waParents', 'جروب أولياء الأمور'], ['waBoys', 'جروب الطلاب (بنين)'], ['waGirls', 'جروب الطالبات (بنات)']].filter(([k]) => c[k]);
+  if (wa.length) {
+    const w = el('div', 'wa');
+    wa.forEach(([k, label]) => { const a = el('a', '', label); a.href = c[k]; a.target = '_blank'; a.rel = 'noopener'; w.append(a); });
+    card('جروبات واتساب', w);
+  }
   $('mapBox').hidden = !c.mapEmbed;
   if (c.mapEmbed && $('mapFrame').getAttribute('src') !== c.mapEmbed) $('mapFrame').src = c.mapEmbed;
 

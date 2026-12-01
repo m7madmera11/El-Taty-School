@@ -31,7 +31,10 @@ export const DEFAULTS = {
     phone: '',
     facebook: 'https://www.facebook.com/share/g/1MB7ceqFpp/',
     mapLink: 'https://maps.app.goo.gl/dH6U8TP6MY87TwPr9',
-    mapEmbed: 'https://maps.google.com/maps?q=826J%2B59W%20Ashmoun%20Menofia&hl=ar&z=17&output=embed'
+    mapEmbed: 'https://maps.google.com/maps?q=826J%2B59W%20Ashmoun%20Menofia&hl=ar&z=17&output=embed',
+    waParents: '',
+    waBoys: '',
+    waGirls: ''
   },
   designers: ['محمد عمار', 'مالك أحمد', 'عبدالله مبارك', 'أنس مصطفى', 'عبدالرحمن محمد', 'أحمد سامي']
 };
@@ -78,7 +81,10 @@ export function normalize(d) {
       phone: str(c.phone, 30),
       facebook: url(c.facebook),
       mapLink: url(c.mapLink),
-      mapEmbed: url(c.mapEmbed)
+      mapEmbed: url(c.mapEmbed),
+      waParents: url(c.waParents),
+      waBoys: url(c.waBoys),
+      waGirls: url(c.waGirls)
     },
     designers: list(d.designers ?? D.designers, 20).map((x) => str(x, 60)).filter(Boolean)
   };
