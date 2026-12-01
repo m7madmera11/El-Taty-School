@@ -6,6 +6,3 @@ export const firebaseConfig = {
   projectId: 'el-tanty-school',
   appId: '1:29183910112:web:aa58dbad840a77b4fdf085'
 };
-
-// إيميل الأدمن (نفس اللي في Authentication وفي قواعد Firestore). الدخول بقى بكلمة المرور بس.
-export const adminEmail = 'm7madmera11@gmail.com';
