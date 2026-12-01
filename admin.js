@@ -1,4 +1,3 @@
-import { adminEmail } from './firebase-config.js';
 import { configured, loadSite, saveSite, addPhoto, deletePhoto, setCaption, login, logout, onUser } from './firebase.js';
 
 const $ = (id) => document.getElementById(id);
@@ -8,7 +7,7 @@ let G = [];        // صور المعرض [{id, data, caption}]
 if (!configured) $('cfgWarn').hidden = false;
 
 const ERR = {
-  'auth/invalid-credential': 'كلمة المرور غلط',
+  'auth/invalid-credential': 'الإيميل أو كلمة المرور غلط',
   'auth/invalid-email': 'الإيميل مكتوب غلط',
   'auth/too-many-requests': 'محاولات كتير، جرّب بعد شوية',
   'auth/network-request-failed': 'مفيش اتصال بالإنترنت',
@@ -19,7 +18,7 @@ const errMsg = (e) => ERR[e.code] || ERR[(e.code || '').replace('firestore/', ''
 $('loginBtn').onclick = async () => {
   $('loginErr').textContent = '';
   if (!configured) { $('loginErr').textContent = 'Firebase لسه مش مربوط'; return; }
-  try { await login(adminEmail, $('pw').value); }
+  try { await login($('em').value.trim(), $('pw').value); }
   catch (e) { $('loginErr').textContent = errMsg(e); }
 };
 $('pw').onkeydown = (e) => { if (e.key === 'Enter') $('loginBtn').click(); };
