@@ -20,8 +20,8 @@ h1, h2 { font-family: 'Cairo', sans-serif; color: var(--ink); }
 .box h2 { font-size: 19px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid var(--sand); }
 .hint { color: var(--muted); font-size: 14px; margin: -6px 0 12px; }
 label { display: block; font-weight: 700; font-size: 14px; margin: 12px 0 4px; }
-input, textarea, select { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #cfc5ae; border-radius: 9px; background: #fffdf8; }
-input:focus, textarea:focus, select:focus { outline: 2px solid var(--clay); outline-offset: 0; border-color: var(--clay); }
+input, textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #cfc5ae; border-radius: 9px; background: #fffdf8; }
+input:focus, textarea:focus { outline: 2px solid var(--clay); outline-offset: 0; border-color: var(--clay); }
 textarea { min-height: 100px; resize: vertical; }
 .ltr { direction: ltr; text-align: left; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
@@ -54,11 +54,8 @@ button { font: inherit; cursor: pointer; border-radius: 9px; border: 0; padding:
 <div id="login" class="box">
   <h2>دخول الأدمن</h2>
   <p id="cfgWarn" class="hint" style="color:#b3261e" hidden>لسه ماتربطش Firebase. اتبع ملف SETUP.md وحط بيانات المشروع في firebase-config.js.</p>
-  <label for="pw">كلمة المرور</label>
-  <input id="pw" type="password" autocomplete="current-password">
-  <p id="loginErr" class="hint" style="color:#b3261e;margin:8px 0 0"></p>
-  <button class="btn clay" id="loginBtn" style="margin-top:14px;width:100%">دخول</button>
-</div>
+  <label for="em">الإيميل</label>
+  <input id="em" type="</div>
 
 <div id="app" class="hidden">
   <div class="top"><h1>لوحة تحكم الموقع</h1><span><a href="index.html" target="_blank">عرض الموقع ↗</a> &nbsp; <a href="#" id="logout">خروج</a></span></div>
