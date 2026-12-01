@@ -13,6 +13,7 @@ export const DEFAULTS = {
   stats: { students: '', success: '', subjects: '', teachers: '' },
   aboutImage: '',
   teachers: [],
+  management: [],
   subjects: [
     'اللغة العربية',
     'اللغة الإنجليزية',
@@ -64,6 +65,9 @@ export function normalize(d) {
     teachers: list(d.teachers ?? D.teachers, 200)
       .map((t) => ({ name: str(t && t.name, 80), subject: str(t && t.subject, 80) }))
       .filter((t) => t.name),
+    management: list(d.management ?? D.management, 30)
+      .map((m) => ({ name: str(m && m.name, 80), role: str(m && m.role, 80), phone: str(m && m.phone, 30) }))
+      .filter((m) => m.name),
     subjects: list(d.subjects ?? D.subjects, 40).map((x) => str(x, 80)).filter(Boolean),
     portalUrl: url(d.portalUrl ?? D.portalUrl),
     news: list(d.news ?? D.news, 100)

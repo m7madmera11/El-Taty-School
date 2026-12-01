@@ -28,12 +28,14 @@ function render(d) {
     const c = el('div', 'stat'); c.append(el('b', '', v + suf), el('span', '', label)); st.append(c);
   });
 
-  const tl = $('teacherList'); tl.textContent = '';
-  if (!d.teachers.length) tl.append(Object.assign(el('div', 'empty', 'سيتم إضافة هيئة التدريس قريباً'), { style: 'grid-column:1/-1' }));
-  d.teachers.forEach((t) => {
-    const c = el('div', 'teacher'), i = el('div', 'avatar', t.name.replace(/^(أ\.|أ\/|د\.|م\.)\s*/, '').charAt(0));
-    const b = el('div'); b.append(el('b', '', t.name)); if (t.subject) b.append(el('span', '', t.subject));
-    c.append(i, b); tl.append(c);
+  const ml = $('mgmtList'); ml.textContent = '';
+  if (!d.management.length) ml.append(Object.assign(el('div', 'empty', 'سيتم إضافة أسماء الإدارة قريباً'), { style: 'grid-column:1/-1' }));
+  d.management.forEach((m) => {
+    const c = el('div', 'teacher'), i = el('div', 'avatar', m.name.replace(/^(أ\.|أ\/|د\.|م\.|أ\/\s)\s*/, '').charAt(0));
+    const b = el('div'); b.append(el('b', '', m.name));
+    if (m.role) b.append(el('span', '', m.role));
+    if (m.phone) { const p = el('a', 'tel', m.phone); p.href = 'tel:' + m.phone.replace(/[^\d+]/g, ''); b.append(p); }
+    c.append(i, b); ml.append(c);
   });
 
   const sl = $('subjectList'); sl.textContent = '';

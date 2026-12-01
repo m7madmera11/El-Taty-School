@@ -42,7 +42,7 @@ async function start() {
   for (const [id, [a, b]] of Object.entries(bind)) $(id).value = D[a][b] || '';
   $('portalUrl').value = D.portalUrl || '';
   $('designers').value = D.designers.join('، ');
-  drawTeachers(); drawNews(); drawGallery(); drawSubjects(); drawAbout();
+  drawMgmt(); drawTeachers(); drawNews(); drawGallery(); drawSubjects(); drawAbout();
 }
 
 const mk = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -56,6 +56,17 @@ function subjSelect(t) {
   names.forEach((n) => sel.append(mk('option', { value: n, textContent: n, selected: n === t.subject })));
   return sel;
 }
+
+function drawMgmt() {
+  const box = $('mgmt'); box.textContent = '';
+  D.management.forEach((m, i) => {
+    box.append(mk('div', { className: 'row three' }, inp(m.name, 'الاسم (مثال: أ. محمد أحمد)', (v) => (m.name = v)),
+      inp(m.role, 'المنصب (مدير المدرسة)', (v) => (m.role = v)),
+      inp(m.phone, 'رقم التليفون', (v) => (m.phone = v), { inputMode: 'tel', style: 'direction:ltr;text-align:left' }),
+      mk('button', { className: 'x', textContent: 'حذف', onclick: () => { D.management.splice(i, 1); drawMgmt(); } })));
+  });
+}
+$('addMgmt').onclick = () => { D.management.push({ name: '', role: '', phone: '' }); drawMgmt(); };
 
 function drawTeachers() {
   const box = $('teachers'); box.textContent = '';

@@ -158,3 +158,6 @@ footer b { color: #fff; font-weight: 500; }
 
 .up { position: fixed; bottom: 20px; inset-inline-start: 20px; width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--clay); color: #fff; font-size: 22px; cursor: pointer; opacity: 0; pointer-events: none; transition: .2s; z-index: 40; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 .up.on { opacity: 1; pointer-events: auto; }
+
+.teacher a.tel { display: block; direction: ltr; unicode-bidi: plaintext; text-align: right; margin-top: 2px; color: var(--ink-2); font-weight: 700; text-decoration: none; letter-spacing: .3px; }
+.teacher a.tel::before { content: '☎ '; color: var(--clay); }
