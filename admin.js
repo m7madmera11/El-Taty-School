@@ -19,7 +19,7 @@ const errMsg = (e) => ERR[e.code] || ERR[(e.code || '').replace('firestore/', ''
 $('loginBtn').onclick = async () => {
   $('loginErr').textContent = '';
   if (!configured) { $('loginErr').textContent = 'Firebase لسه مش مربوط'; return; }
-try { await login(m7madmera11@gmail.com, $('pw').value); }
+  login('m7madmera11@gmail.com', $('pw').value);
   catch (e) { $('loginErr').textContent = errMsg(e); }
 };
 $('pw').onkeydown = (e) => { if (e.key === 'Enter') $('loginBtn').click(); };
