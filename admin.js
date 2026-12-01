@@ -1,4 +1,4 @@
-import { m7madmera11@gmail.com } from './firebase-config.js';
+import { adminEmail } from './firebase-config.js';
 import { configured, loadSite, saveSite, addPhoto, deletePhoto, setCaption, login, logout, onUser } from './firebase.js';
 
 const $ = (id) => document.getElementById(id);
