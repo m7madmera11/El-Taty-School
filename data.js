@@ -3,6 +3,7 @@ export const DEFAULTS = {
   school: {
     name: 'مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية',
     stage: 'المرحلة الثانوية',
+    founded: '',
     district: 'إدارة أشمون التعليمية - سبك الأحد - المنوفية',
     slogan: 'معاً نتقدم.. مدرسة تصنع من طلابها قادة الغد',
     about1:
@@ -14,6 +15,15 @@ export const DEFAULTS = {
   aboutImage: '',
   teachers: [],
   management: [],
+  formerManagers: [],
+  talents: [
+    { name: 'البرمجة وعلوم الحاسب', students: [] },
+    { name: 'التربية الفنية', students: [] },
+    { name: 'التربية الموسيقية', students: [] },
+    { name: 'الصحافة المدرسية', students: [] },
+    { name: 'مواهب أخرى', students: [] }
+  ],
+  library: { text: '', groups: [] },
   subjects: [
     'اللغة العربية',
     'اللغة الإنجليزية',
@@ -58,6 +68,7 @@ export function normalize(d) {
     school: {
       name: str(s.name, 120) || D.school.name,
       stage: str(s.stage, 80),
+      founded: str(s.founded, 40),
       district: str(s.district, 160),
       slogan: str(s.slogan, 200),
       about1: str(s.about1, 1500),
@@ -71,6 +82,21 @@ export function normalize(d) {
     management: list(d.management ?? D.management, 30)
       .map((m) => ({ name: str(m && m.name, 80), role: str(m && m.role, 80), phone: str(m && m.phone, 30) }))
       .filter((m) => m.name),
+    formerManagers: list(d.formerManagers ?? D.formerManagers, 60)
+      .map((m) => ({ name: str(m && m.name, 80), period: str(m && m.period, 80) }))
+      .filter((m) => m.name),
+    talents: list(d.talents ?? D.talents, 30)
+      .map((t) => ({
+        name: str(t && t.name, 80),
+        students: list(t && t.students, 300).map((x) => ({ name: str(x && x.name, 80), grade: str(x && x.grade, 60) })).filter((x) => x.name)
+      }))
+      .filter((t) => t.name),
+    library: {
+      text: str(d.library && d.library.text, 1500),
+      groups: list(d.library && d.library.groups, 40)
+        .map((g) => ({ id: str(g && g.id, 40).replace(/[^\w-]/g, ''), title: str(g && g.title, 120) }))
+        .filter((g) => g.id)
+    },
     subjects: list(d.subjects ?? D.subjects, 40).map((x) => str(x, 80)).filter(Boolean),
     portalUrl: url(d.portalUrl ?? D.portalUrl),
     news: list(d.news ?? D.news, 100)

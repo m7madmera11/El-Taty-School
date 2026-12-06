@@ -84,12 +84,42 @@ function render(d) {
   $('mapBox').hidden = !c.mapEmbed;
   if (c.mapEmbed && $('mapFrame').getAttribute('src') !== c.mapEmbed) $('mapFrame').src = c.mapEmbed;
 
+  $('founded').hidden = !s.founded;
+  if (s.founded) $('founded').textContent = 'تاريخ إنشاء المدرسة: ' + s.founded;
+
+  const tg = $('talentList'); tg.textContent = '';
+  d.talents.forEach((t, i) => {
+    const a = el('a', 'talent'); a.href = 'talent.html?i=' + i;
+    const ic = el('i', '', t.name.charAt(0)); ic.style.background = COLORS[i % COLORS.length];
+    const b = el('div'); b.append(el('b', '', t.name), el('span', '', t.students.length ? t.students.length + ' موهوب' : 'عرض الموهوبين'));
+    a.append(ic, b, el('em', '', '‹')); tg.append(a);
+  });
+
+  const lib = d.library;
+  $('libText').hidden = !lib.text; $('libText').textContent = lib.text;
+  const lg = $('libGroups'); lg.textContent = '';
+  let shown = 0;
+  lib.groups.forEach((g) => {
+    const photos = (d.libPhotos || []).filter((p) => p.groupId === g.id);
+    if (!photos.length) return;
+    shown++;
+    const w = el('div', 'libgroup'); w.append(el('h3', '', g.title || 'صور'));
+    const grid = el('div', 'gal');
+    photos.forEach((p) => {
+      const b = el('button'), im = el('img'); im.src = p.data; im.alt = g.title || 'صورة من المكتبة'; im.loading = 'lazy';
+      b.append(im); b.onclick = () => { $('lbImg').src = p.data; $('lbCap').textContent = g.title; $('lb').classList.add('on'); };
+      grid.append(b);
+    });
+    w.append(grid); lg.append(w);
+  });
+  if (!shown) lg.append(el('div', 'empty', 'سيتم إضافة صور المكتبة قريباً'));
+
   $('footName').textContent = s.name;
   $('year').textContent = new Date().getFullYear();
   $('designers').textContent = d.designers.length ? 'تصميم وتطوير: ' + d.designers.join(' ، ') : '';
 }
 
-loadSite().then(({ data, gallery }) => render({ ...data, gallery })).catch(() => render({ ...normalize({}), gallery: [] }));
+loadSite({ withLibrary: true }).then(({ data, gallery, libPhotos }) => render({ ...data, gallery, libPhotos })).catch(() => render({ ...normalize({}), gallery: [], libPhotos: [] }));
 
 $('burger').onclick = () => $('nav').classList.toggle('open');
 $('nav').onclick = (e) => { if (e.target.tagName === 'A') $('nav').classList.remove('open'); };

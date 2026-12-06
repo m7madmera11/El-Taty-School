@@ -20,6 +20,8 @@
       <a href="#about">عن المدرسة</a>
       <a href="#management">الإدارة</a>
       <a href="#subjects">المواد</a>
+      <a href="#talents">المواهب</a>
+      <a href="#library">المكتبة</a>
       <a href="#news">الأخبار</a>
       <a href="#gallery">المعرض</a>
       <a href="#contact">تواصل معنا</a>
@@ -48,7 +50,7 @@
   <div class="wrap">
     <div class="head"><h2>عن المدرسة</h2></div>
     <div class="about">
-      <div><p id="about1"></p><p id="about2"></p></div>
+      <div><p id="about1"></p><p id="about2"></p><p class="founded" id="founded" hidden></p></div>
       <div class="photo" id="aboutPhoto" hidden><img alt="من داخل المدرسة"></div>
     </div>
     <div class="stats" id="stats"></div>
@@ -62,11 +64,33 @@
   </div>
 </section>
 
+<section class="former" id="former">
+  <div class="wrap split">
+    <div><h2>المديرون السابقون</h2><p>تعرّف على من تولّوا إدارة المدرسة عبر السنين ومدة إدارة كل منهم.</p></div>
+    <a class="btn dark" href="former.html">عرض المديرين السابقين</a>
+  </div>
+</section>
+
 <section id="subjects">
   <div class="wrap">
     <div class="head"><h2>المواد الدراسية</h2><p>اضغط على المادة لتعرف معلميها</p></div>
     <div class="subjects" id="subjectList"></div>
     <div class="portal" id="portal" hidden><a class="btn dark" id="portalLink" target="_blank" rel="noopener">الدخول لبوابة التعليم الإلكتروني</a></div>
+  </div>
+</section>
+
+<section class="alt" id="talents">
+  <div class="wrap">
+    <div class="head"><h2>المواهب</h2><p>اضغط على الموهبة لتعرف موهوبي المدرسة فيها</p></div>
+    <div class="talents" id="talentList"></div>
+  </div>
+</section>
+
+<section id="library">
+  <div class="wrap">
+    <div class="head"><h2>مكتبة المدرسة</h2></div>
+    <p class="libtext" id="libText" hidden></p>
+    <div id="libGroups"></div>
   </div>
 </section>
 

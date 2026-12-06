@@ -18,8 +18,8 @@ if (configured) {
 const mainRef = () => doc(db, 'site', 'main');
 
 // بيرجّع بيانات الموقع والمعرض. لو Firebase مش مربوط أو فيه خطأ، بيرجّع الافتراضي.
-export async function loadSite() {
-  if (!configured) return { data: normalize({}), gallery: [] };
+export async function loadSite(opts = {}) {
+  if (!configured) return { data: normalize({}), gallery: [], libPhotos: [] };
   let data = normalize({});
   let gallery = [];
   try {
@@ -30,7 +30,14 @@ export async function loadSite() {
     const q = await getDocs(query(collection(db, 'gallery'), orderBy('createdAt', 'asc')));
     gallery = q.docs.map((x) => ({ id: x.id, data: x.data().data || '', caption: x.data().caption || '' })).filter((g) => /^data:image\//.test(g.data));
   } catch (e) { console.warn('gallery', e); }
-  return { data, gallery };
+  let libPhotos = [];
+  if (opts.withLibrary) {
+    try {
+      const q = await getDocs(query(collection(db, 'library'), orderBy('createdAt', 'asc')));
+      libPhotos = q.docs.map((x) => ({ id: x.id, groupId: x.data().groupId || '', data: x.data().data || '' })).filter((p) => /^data:image\//.test(p.data));
+    } catch (e) { console.warn('library', e); }
+  }
+  return { data, gallery, libPhotos };
 }
 
 export const saveSite = (d) => setDoc(mainRef(), normalize(d));
@@ -44,3 +51,9 @@ export const setCaption = (id, caption) => updateDoc(doc(db, 'gallery', id), { c
 export const login = (email, pw) => signInWithEmailAndPassword(auth, email, pw);
 export const logout = () => signOut(auth);
 export const onUser = (cb) => (configured ? onAuthStateChanged(auth, cb) : cb(null));
+
+export const addLibPhoto = async (groupId, data) => {
+  const r = await addDoc(collection(db, 'library'), { groupId, data, createdAt: serverTimestamp() });
+  return r.id;
+};
+export const deleteLibPhoto = (id) => deleteDoc(doc(db, 'library', id));

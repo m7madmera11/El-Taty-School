@@ -26,7 +26,8 @@ textarea { min-height: 100px; resize: vertical; }
 .ltr { direction: ltr; text-align: left; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 12px; }
-@media (max-width: 640px) { .grid2, .grid4 { grid-template-columns: 1fr 1fr; } .row.three { grid-template-columns: 1fr 1fr; } .row.three .x { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .grid2, .grid4 { grid-template-columns: 1fr 1fr; } .sub-item { margin: 8px 0 0; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; }
+.row.three { grid-template-columns: 1fr 1fr; } .row.three .x { grid-column: 1 / -1; } }
 .row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-bottom: 8px; align-items: center; }
 .row.three { grid-template-columns: 1fr 1fr 1fr auto; }
 .row.one { grid-template-columns: 1fr auto; }
@@ -84,10 +85,33 @@ button { font: inherit; cursor: pointer; border-radius: 9px; border: 0; padding:
     </div>
 
     <div class="box">
+      <h2>المديرون السابقون</h2>
+      <p class="hint">بتظهر في صفحة "المديرون السابقون". رتّبهم زي ما تحب (الأحدث أو الأقدم الأول).</p>
+      <div id="former"></div>
+      <button class="btn light" id="addFormer">+ إضافة مدير سابق</button>
+    </div>
+
+    <div class="box">
       <h2>المعلمون</h2>
       <p class="hint">كل معلم بيظهر في مادته بس، لما الزائر يضغط على المادة. اختر مادة كل معلم من القائمة، وأول معلم لكل مادة بيظهر بلون مميز.</p>
       <div id="teachers"></div>
       <button class="btn light" id="addTeacher">+ إضافة معلم</button>
+    </div>
+
+    <div class="box">
+      <h2>المواهب</h2>
+      <p class="hint">كل موهبة ليها صفحة فيها أسماء الموهوبين. الترتيب هنا هو الترتيب في الموقع.</p>
+      <div id="talents"></div>
+      <button class="btn light" id="addTalent">+ إضافة موهبة</button>
+    </div>
+
+    <div class="box">
+      <h2>مكتبة المدرسة</h2>
+      <label>نص المكتبة (يظهر تحت العنوان)</label>
+      <textarea id="libText" placeholder="اكتب نبذة عن المكتبة..."></textarea>
+      <p class="hint" style="margin-top:14px">كل مجموعة صور ليها عنوان من اختيارك. الصور بتترفع وتظهر فوراً.</p>
+      <div id="libGroups"></div>
+      <button class="btn light" id="addLibGroup">+ إضافة مجموعة صور</button>
     </div>
 
     <div class="box">
@@ -125,6 +149,7 @@ button { font: inherit; cursor: pointer; border-radius: 9px; border: 0; padding:
     <div class="box">
       <h2>بيانات المدرسة والنصوص</h2>
       <label>اسم المدرسة</label><input id="s_name">
+      <label>تاريخ إنشاء المدرسة (مثال: 1985)</label><input id="s_founded">
       <label>الإدارة التعليمية والمحافظة (الشارة أعلى الصفحة)</label><input id="s_district">
       <label>الجملة التعريفية تحت الاسم</label><input id="s_slogan">
       <label>عن المدرسة - الفقرة الأولى</label><textarea id="s_about1"></textarea>

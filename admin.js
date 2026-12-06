@@ -1,9 +1,10 @@
 import { adminEmail } from './firebase-config.js';
-import { configured, loadSite, saveSite, addPhoto, deletePhoto, setCaption, login, logout, onUser } from './firebase.js';
+import { configured, loadSite, saveSite, addPhoto, deletePhoto, setCaption, addLibPhoto, deleteLibPhoto, login, logout, onUser } from './firebase.js';
 
 const $ = (id) => document.getElementById(id);
 let D = null;      // بيانات الموقع
-let G = [];        // صور المعرض [{id, data, caption}]
+let G = [];
+let P = [];        // صور المكتبة [{id, groupId, data}]        // صور المعرض [{id, data, caption}]
 
 if (!configured) $('cfgWarn').hidden = false;
 
@@ -34,15 +35,17 @@ onUser(async (user) => {
 const bind = { st_students: ['stats', 'students'], st_success: ['stats', 'success'], st_subjects: ['stats', 'subjects'], st_teachers: ['stats', 'teachers'],
   c_phone: ['contact', 'phone'], c_address: ['contact', 'address'], c_facebook: ['contact', 'facebook'], c_mapLink: ['contact', 'mapLink'], c_mapEmbed: ['contact', 'mapEmbed'],
   c_waParents: ['contact', 'waParents'], c_waBoys: ['contact', 'waBoys'], c_waGirls: ['contact', 'waGirls'],
-  s_name: ['school', 'name'], s_district: ['school', 'district'], s_slogan: ['school', 'slogan'], s_about1: ['school', 'about1'], s_about2: ['school', 'about2'] };
+  s_name: ['school', 'name'], s_founded: ['school', 'founded'], s_district: ['school', 'district'], s_slogan: ['school', 'slogan'], s_about1: ['school', 'about1'], s_about2: ['school', 'about2'] };
 
 async function start() {
   flash('جاري التحميل...');
-  const r = await loadSite();
-  D = r.data; G = r.gallery; flash('');
+  const r = await loadSite({ withLibrary: true });
+  D = r.data; G = r.gallery; P = r.libPhotos; flash('');
   for (const [id, [a, b]] of Object.entries(bind)) $(id).value = D[a][b] || '';
   $('portalUrl').value = D.portalUrl || '';
   $('designers').value = D.designers.join('، ');
+  $('libText').value = D.library.text || '';
+  drawFormer(); drawTalents(); drawLibrary();
   drawMgmt(); drawTeachers(); drawNews(); drawGallery(); drawSubjects(); drawAbout();
 }
 
@@ -153,6 +156,7 @@ function flash(t, cls = '') { const m = $('msg'); m.textContent = t; m.className
 $('saveBtn').onclick = async () => {
   for (const [id, [a, b]] of Object.entries(bind)) D[a][b] = $(id).value.trim();
   D.portalUrl = $('portalUrl').value.trim();
+  D.library.text = $('libText').value.trim();
   D.designers = $('designers').value.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
   flash('جاري الحفظ...');
   try {
@@ -161,3 +165,66 @@ $('saveBtn').onclick = async () => {
     flash('تم الحفظ ✓', 'ok');
   } catch (e) { flash(errMsg(e), 'err'); }
 };
+
+// ---------- المديرون السابقون
+function drawFormer() {
+  const box = $('former'); box.textContent = '';
+  D.formerManagers.forEach((m, i) => box.append(mk('div', { className: 'row' },
+    inp(m.name, 'الاسم', (v) => (m.name = v)), inp(m.period, 'مدة الإدارة (مثال: 2005 - 2012)', (v) => (m.period = v)),
+    mk('button', { className: 'x', textContent: 'حذف', onclick: () => { D.formerManagers.splice(i, 1); drawFormer(); } }))));
+}
+$('addFormer').onclick = () => { D.formerManagers.push({ name: '', period: '' }); drawFormer(); };
+
+// ---------- المواهب
+function drawTalents() {
+  const box = $('talents'); box.textContent = '';
+  D.talents.forEach((t, ti) => {
+    const kids = mk('div');
+    t.students.forEach((s, si) => kids.append(mk('div', { className: 'row' },
+      inp(s.name, 'اسم الطالب', (v) => (s.name = v)), inp(s.grade, 'الصف (اختياري)', (v) => (s.grade = v)),
+      mk('button', { className: 'x', textContent: 'حذف', onclick: () => { t.students.splice(si, 1); drawTalents(); } }))));
+    box.append(mk('div', { className: 'item' },
+      mk('div', { className: 'head' }, inp(t.name, 'اسم الموهبة', (v) => (t.name = v), { style: 'font-weight:700' }),
+        mk('button', { className: 'x', textContent: 'حذف الموهبة', onclick: () => { if (confirm('تحذف الموهبة وكل أسماء موهوبيها؟')) { D.talents.splice(ti, 1); drawTalents(); } } })),
+      mk('div', { className: 'sub-item' }, kids,
+        mk('button', { className: 'btn light', textContent: '+ إضافة موهوب', onclick: () => { t.students.push({ name: '', grade: '' }); drawTalents(); } }))));
+  });
+}
+$('addTalent').onclick = () => { D.talents.push({ name: '', students: [] }); drawTalents(); };
+
+// ---------- مكتبة المدرسة
+function drawLibrary() {
+  const box = $('libGroups'); box.textContent = '';
+  D.library.groups.forEach((g, gi) => {
+    const thumbs = mk('div', { className: 'thumbs' });
+    P.filter((p) => p.groupId === g.id).forEach((p) => thumbs.append(mk('div', { className: 'thumb' }, mk('img', { src: p.data }),
+      mk('button', { className: 'x', textContent: '✕', onclick: async () => {
+        if (!confirm('تحذف الصورة دي؟')) return;
+        try { await deleteLibPhoto(p.id); P = P.filter((x) => x.id !== p.id); drawLibrary(); } catch (e) { flash(errMsg(e), 'err'); }
+      } }))));
+    const file = mk('input', { type: 'file', accept: 'image/*', multiple: true, onchange: async (e) => {
+      const files = [...e.target.files]; e.target.value = '';
+      try {
+        for (let i = 0; i < files.length; i++) {
+          flash(`جاري رفع الصورة ${i + 1} من ${files.length}...`);
+          const data = await shrink(files[i], 1100, 0.72);
+          P.push({ id: await addLibPhoto(g.id, data), groupId: g.id, data });
+          drawLibrary();
+        }
+        flash('تم رفع الصور ✓ (اضغط حفظ لو غيّرت العنوان)', 'ok');
+      } catch (er) { flash(errMsg(er), 'err'); }
+    } });
+    box.append(mk('div', { className: 'item' },
+      mk('div', { className: 'head' }, inp(g.title, 'عنوان المجموعة (مثال: معرض الكتاب)', (v) => (g.title = v), { style: 'font-weight:700' }),
+        mk('button', { className: 'x', textContent: 'حذف المجموعة', onclick: async () => {
+          if (!confirm('تحذف المجموعة وكل صورها؟')) return;
+          try {
+            for (const p of P.filter((x) => x.groupId === g.id)) await deleteLibPhoto(p.id);
+            P = P.filter((x) => x.groupId !== g.id); D.library.groups.splice(gi, 1); drawLibrary();
+            flash('اتحذفت، اضغط حفظ التعديلات', 'ok');
+          } catch (er) { flash(errMsg(er), 'err'); }
+        } })),
+      file, thumbs));
+  });
+}
+$('addLibGroup').onclick = () => { D.library.groups.push({ id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: '' }); drawLibrary(); };

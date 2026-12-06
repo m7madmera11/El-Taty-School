@@ -165,3 +165,27 @@ footer b { color: #fff; font-weight: 500; }
 .wa { display: grid; gap: 8px; margin-top: 4px; }
 .wa a { display: block; text-decoration: none; background: #25a05a; color: #fff; padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: 16px; }
 .wa a:hover { background: #1e8a4c; }
+
+/* founded + former + talents + library + inner pages */
+.founded { color: var(--clay-dark); font-weight: 700; }
+.former { background: #f3e1d4; padding: 40px 0; }
+.former .split { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.former h2 { font-size: 26px; }
+.former p { color: #5d4a40; max-width: 520px; }
+.talents { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.talent { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; text-decoration: none; transition: .15s; }
+.talent:hover { border-color: var(--clay); transform: translateY(-2px); }
+.talent i { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-style: normal; font-family: 'Cairo', sans-serif; font-weight: 700; font-size: 20px; }
+.talent b { display: block; color: var(--ink); font-family: 'Cairo', sans-serif; line-height: 1.5; }
+.talent span { font-size: 14px; color: var(--muted); }
+.talent em { margin-inline-start: auto; font-style: normal; color: var(--clay); font-size: 24px; }
+.libtext { color: #3b4a47; margin-bottom: 26px; white-space: pre-line; max-width: 800px; }
+.libgroup { margin-bottom: 34px; }
+.libgroup h3 { font-size: 20px; margin-bottom: 12px; }
+.pagehead { background: var(--ink); color: #fff; padding: 36px 0 40px; }
+.pagehead h1 { color: #fff; font-size: clamp(26px, 5vw, 38px); }
+.pagehead p { color: #c4d4d2; }
+.back { display: inline-block; color: #f0a37f; text-decoration: none; font-weight: 700; margin-bottom: 14px; }
+.plist { display: grid; gap: 12px; max-width: 760px; }
+.plist .teacher span.per { color: var(--ink-2); background: var(--sand); padding: 1px 12px; border-radius: 99px; }
+.hero .logo-box img { border-radius: 50%; }
