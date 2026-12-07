@@ -115,7 +115,7 @@ const AUTH_ERR = {
   'User already registered': 'الإيميل ده مسجل قبل كده، جرّب تسجيل الدخول',
   'Email not confirmed': 'لازم تأكد الإيميل الأول من الرسالة اللي وصلتلك'
 };
-const authMsg = (e) => AUTH_ERR[e.message] || (/at least 6/.test(e.message) ? 'كلمة المرور لازم تكون 6 حروف على الأقل' : /valid email|invalid format/i.test(e.message) ? 'الإيميل مكتوب غلط' : /rate limit/i.test(e.message) ? 'محاولات كتير، جرّب بعد شوية' : 'حصل خطأ، جرّب تاني');
+const authMsg = (e) => AUTH_ERR[e.message] || (/at least 6/.test(e.message) ? 'كلمة المرور لازم تكون 6 حروف على الأقل' : /valid email|invalid format/i.test(e.message) ? 'الإيميل مكتوب غلط' : /rate limit/i.test(e.message) ? 'محاولات كتير، جرّب بعد شوية' : 'حصل خطأ: ' + (e.message || e));
 
 let authUI = null;
 export function openAuth(reason) {

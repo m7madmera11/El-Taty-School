@@ -18,7 +18,7 @@ $('#loginForm').onsubmit = async (e) => {
   e.preventDefault(); $('#loginErr').textContent = '';
   if (!configured) return;
   const { error } = await signIn($('#em').value.trim(), $('#pw').value);
-  if (error) { $('#loginErr').textContent = /Invalid login/i.test(error.message) ? 'الإيميل أو كلمة المرور غلط' : 'تعذّر الدخول'; return; }
+  if (error) { $('#loginErr').textContent = /Invalid login/i.test(error.message) ? 'الإيميل أو كلمة المرور غلط' : 'تعذّر الدخول: ' + error.message; return; }
   boot();
 };
 const out = async () => { await signOut(); location.reload(); };
