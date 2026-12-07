@@ -68,27 +68,34 @@ export async function updateMyProfile(patch) {
 }
 
 // ---------- الملفات
-export function shrink(file, max = 1600, q = 0.82) {
+export async function shrink(file, max = 1600, q = 0.82) {
+  const draw = (src, w, h) => new Promise((res, rej) => {
+    const k = Math.min(1, max / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    c.toBlob((bl) => (bl ? res(bl) : rej(new Error('تعذّر معالجة الصورة'))), 'image/jpeg', q);
+  });
+  if (window.createImageBitmap) {
+    try { const bm = await createImageBitmap(file); const r = await draw(bm, bm.width, bm.height); bm.close && bm.close(); return r; } catch (e) { /* نجرب الطريقة التانية */ }
+  }
   return new Promise((res, rej) => {
     const img = new Image(), u = URL.createObjectURL(file);
-    img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(u);
-      c.toBlob((b) => (b ? res(b) : rej(new Error('تعذّر معالجة الصورة'))), 'image/jpeg', q);
-    };
-    img.onerror = () => rej(new Error('الملف مش صورة صالحة'));
+    img.onload = () => { draw(img, img.width, img.height).then(res, rej); URL.revokeObjectURL(u); };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('الملف مش صورة صالحة')); };
     img.src = u;
   });
 }
 const LIMITS = { video: 50 * 1024 * 1024, pdf: 20 * 1024 * 1024 };
 export async function uploadFile(file, folder, opts = {}) {
   if (!sb) throw new Error('Supabase مش مربوط');
-  let blob = file, type = file.type, ext;
+  let blob = file, type = file.type || (/\.(jpe?g|png|webp|gif)$/i.test(file.name) ? 'image/' + file.name.split('.').pop().toLowerCase().replace('jpg', 'jpeg') : ''), ext;
   if (/^image\//.test(type) && type !== 'image/gif') {
-    blob = await shrink(file, opts.max || 1600, opts.q || 0.82); type = 'image/jpeg'; ext = 'jpg';
+    try { blob = await shrink(file, opts.max || 1600, opts.q || 0.82); type = 'image/jpeg'; ext = 'jpg'; }
+    catch (e) {
+      if (file.size > 6 * 1024 * 1024) throw new Error('تعذّر تصغير الصورة وحجمها كبير (أكثر من 6 ميجا)');
+      ext = (/\/(png|webp|jpe?g)$/.exec(type) || [, 'jpg'])[1].replace('jpeg', 'jpg'); blob = file;
+    }
   } else if (/^image\//.test(type)) { ext = 'gif'; if (file.size > 6 * 1024 * 1024) throw new Error('الصورة أكبر من 6 ميجا'); }
   else if (/^video\/(mp4|webm)$/.test(type)) { ext = type.split('/')[1]; if (file.size > LIMITS.video) throw new Error('الفيديو أكبر من 50 ميجا. ارفعه على يوتيوب وحط الرابط'); }
   else if (type === 'application/pdf') { ext = 'pdf'; if (file.size > LIMITS.pdf) throw new Error('ملف PDF أكبر من 20 ميجا'); }
