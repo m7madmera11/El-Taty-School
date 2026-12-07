@@ -1,45 +1,40 @@
-# إعداد الموقع (مجاني بالكامل)
+# تشغيل موقع المدرسة (Supabase + GitHub Pages)
 
-الموقع عبارة عن ملفات ثابتة، والأدمن بيحفظ التعديلات والصور في Firebase المجاني.
-الإعداد بياخد حوالي 15 دقيقة، ومرة واحدة بس.
+## 1) إنشاء مشروع Supabase
+1. ادخل supabase.com وسجّل بحساب جيميل (مجاني).
+2. New project → اكتب اسم (مثلاً el-tanty) وكلمة سر قوية للقاعدة (احفظها) واختر أقرب منطقة → Create.
+3. استنى دقيقتين لحد ما يجهز.
 
-## 1) إنشاء مشروع Firebase
-1. افتح https://console.firebase.google.com وسجّل بحساب جوجل.
-2. اضغط **Create a project** واكتب أي اسم (مثلاً: school-site)، وكمّل الخطوات (ممكن توقف Google Analytics).
+## 2) إيقاف تأكيد الإيميل (مهم)
+Authentication ← Sign In / Providers ← Email ← اقفل **Confirm email** ← Save.
+(من غيرها الزائر مش هيقدر يسجّل ويكمل على طول.)
 
-## 2) تفعيل قاعدة البيانات وتسجيل الدخول
-1. من القائمة: **Build ← Firestore Database ← Create database**. اختار أقرب منطقة (مثلاً eur3) ووضع **Production mode**.
-2. من **Build ← Authentication ← Get started ← Email/Password** فعّلها (Enable) واحفظ.
-3. من تبويب **Users ← Add user** اكتب إيميل وكلمة مرور. دول بيانات دخول الأدمن. احفظهم كويس.
+## 3) إنشاء الجداول
+1. من القايمة: **SQL Editor** ← New query.
+2. افتح ملف `supabase.sql`، انسخ كل اللي فيه، الصقه واضغط **Run**. لازم تظهر Success.
 
-## 3) ربط الموقع بالمشروع
-1. من الصفحة الرئيسية للمشروع اضغط أيقونة الويب `</>` لتسجيل Web app، واكتب أي اسم.
-2. هيظهرلك كود فيه `firebaseConfig`. انسخ القيم `apiKey` و`authDomain` و`projectId` و`appId`.
-3. افتح ملف `firebase-config.js` وبدّل الكلمات اللي مكتوب فيها PASTE بالقيم دي.
+## 4) ربط الموقع
+1. Project Settings ← **API**.
+2. انسخ **Project URL** و **anon public key**.
+3. افتح `config.js` على GitHub (القلم) وبدّل `PASTE_PROJECT_URL` و `PASTE_ANON_KEY` بالقيم، وSave.
 
-## 4) قواعد الحماية (مهم جداً)
-1. من **Firestore Database ← Rules** امسح المكتوب والصق محتوى ملف `firestore.rules`.
-2. بدّل `PUT_ADMIN_EMAIL_HERE` بإيميل الأدمن اللي عملته في الخطوة 2، واضغط **Publish**.
+## 5) تحديد الموقع (عشان الدخول)
+Authentication ← URL Configuration ← **Site URL** = رابط موقعك على GitHub Pages (مثال https://m7madmera11.github.io/El-Taty-School/) ← Save.
 
-كده الكل يقدر يقرأ الموقع، وإيميل الأدمن بس هو اللي يقدر يعدّل.
+## 6) رفع الملفات على GitHub
+1. امسح ملفات النسخة القديمة (Firebase): firebase.js, firebase-config.js, firestore.rules, data.js, site.js, talent.html, talent.js (افتح الملف ← أيقونة سلة المهملات ← Commit).
+2. ارفع كل ملفات النسخة الجديدة (Add file ← Upload files) بنفس أسمائها، وCommit. استنى علامة ✓ في Actions.
+3. افتح الموقع من نافذة خفية (Incognito).
 
-## 5) رفع الموقع
-أسهل طريقة **Netlify**:
-1. افتح https://app.netlify.com/drop وسجّل دخول.
-2. اسحب مجلد المشروع كله (اللي فيه `index.html`) على الصفحة. هيدّيك رابط جاهز.
-
-بدائل: Cloudflare Pages أو GitHub Pages، والمجلد نفسه بيشتغل عليهم كلهم.
-
-## 6) السماح بدومين الموقع للأدمن
-عشان تسجيل الدخول يشتغل من رابط موقعك:
-**Authentication ← Settings ← Authorized domains ← Add domain** وضيف الرابط (مثلاً `اسم-موقعك.netlify.app` من غير https).
-
-## الاستخدام
-- الموقع: الرابط الأساسي.
-- لوحة التحكم: `الرابط/admin.html` (ادخل بإيميل وكلمة مرور الأدمن).
-- من اللوحة: الأرقام، المعلمين، الأخبار، المعرض، التليفون، الروابط، المواد، والنصوص.
+## 7) تفعيل حساب المدير
+1. افتح الموقع، اضغط زر الحساب، **إنشاء حساب** بإيميل m7madmera11@gmail.com.
+2. في Supabase ← SQL Editor ← شغّل:
+```
+update public.profiles set role='admin' where id=(select id from auth.users where email='m7madmera11@gmail.com');
+```
+3. افتح `admin.html` وسجّل دخول بنفس الإيميل والباسورد.
 
 ## ملاحظات
-- الصور بتتصغّر وبتتحفظ جوه قاعدة البيانات، فالأفضل المعرض ميزيدش عن 30 صورة تقريباً.
-- الخطة المجانية من Firebase كفاية موقع مدرسة بسهولة.
-- لو نسيت كلمة مرور الأدمن، غيّرها من Authentication ← Users.
+- أي حد تديله صلاحية "محرر" من تبويب المستخدمين يقدر يدير المحتوى والمنشورات.
+- الفيديو المرفوع حد أقصى 50 ميجا؛ الأكبر ارفعه يوتيوب وحط الرابط.
+- البيانات اللي كانت في Firebase القديم مش بتتنقل تلقائي؛ هتتكتب من لوحة التحكم الجديدة.

@@ -3,131 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10343a">
 <title>مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية</title>
-<meta name="description" content="الموقع الرسمي لمدرسة الشهيد إسماعيل أحمد الطنطي الثانوية - سبك الأحد - أشمون - المنوفية">
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1">
 </head>
 <body>
-
-<header class="top">
-  <div class="wrap bar">
-    <a href="#home" class="brand"><img src="logo.png" alt="شعار المدرسة"><span id="brandName">مدرسة الشهيد إسماعيل أحمد الطنطي</span></a>
-    <nav class="links" id="nav">
-      <a href="#about">عن المدرسة</a>
-      <a href="#management">الإدارة</a>
-      <a href="#subjects">المواد</a>
-      <a href="#talents">المواهب</a>
-      <a href="#library">المكتبة</a>
-      <a href="#news">الأخبار</a>
-      <a href="#gallery">المعرض</a>
-      <a href="#contact">تواصل معنا</a>
-    </nav>
-    <button class="burger" id="burger" aria-label="القائمة"><span></span></button>
-  </div>
-</header>
-
 <main>
-<section class="hero" id="home">
-  <div class="wrap grid">
-    <div>
-      <span class="tag" id="district"></span>
-      <h1 id="heroTitle"></h1>
-      <p id="slogan"></p>
-      <div class="btns">
-        <a class="btn clay" href="#about">اكتشف مدرستنا</a>
-        <a class="btn ghost" href="#contact">تواصل معنا</a>
+<section class="hero" id="home"><div class="wrap">
+  <div class="hero-card glass">
+    <div class="hero-bg" id="heroBg"></div>
+    <div class="hero-in">
+      <div>
+        <span class="tag" id="district"></span>
+        <h1 id="heroTitle"></h1>
+        <p id="slogan"></p>
+        <div class="btns"><a class="btn clay" href="#about">اكتشف مدرستنا</a><a class="btn glass-btn" href="#contact">تواصل معنا</a></div>
       </div>
+      <div class="logo-orb"><img src="logo.png" alt="شعار المدرسة"></div>
     </div>
-    <div class="logo-box"><img src="logo.png" alt="شعار مدرسة الشهيد إسماعيل أحمد الطنطي"></div>
   </div>
-</section>
+</div></section>
 
-<section id="about">
-  <div class="wrap">
-    <div class="head"><h2>عن المدرسة</h2></div>
-    <div class="about">
-      <div><p id="about1"></p><p id="about2"></p><p class="founded" id="founded" hidden></p></div>
-      <div class="photo" id="aboutPhoto" hidden><img alt="من داخل المدرسة"></div>
-    </div>
-    <div class="stats" id="stats"></div>
-  </div>
-</section>
+<section style="padding-top:8px"><div class="wrap">
+  <div class="stats" id="stats"></div>
+</div></section>
 
-<section class="alt" id="management">
-  <div class="wrap">
-    <div class="head"><h2>الإدارة</h2><p>قيادة المدرسة وأرقام التواصل المباشر</p></div>
-    <div class="cards" id="mgmtList"></div>
-  </div>
-</section>
+<section style="padding-top:8px"><div class="wrap">
+  <div class="tiles" id="tiles"></div>
+</div></section>
 
-<section class="former" id="former">
-  <div class="wrap split">
-    <div><h2>المديرون السابقون</h2><p>تعرّف على من تولّوا إدارة المدرسة عبر السنين ومدة إدارة كل منهم.</p></div>
-    <a class="btn dark" href="former.html">عرض المديرين السابقين</a>
-  </div>
-</section>
+<section id="latest"><div class="wrap">
+  <div class="row-head"><div class="head"><h2>أحدث المنشورات</h2><p>آخر ما نشرته المدرسة</p></div><a class="btn glass-btn" href="posts.html">كل المنشورات</a></div>
+  <div class="grid" id="latestPosts"></div>
+</div></section>
 
-<section id="subjects">
-  <div class="wrap">
-    <div class="head"><h2>المواد الدراسية</h2><p>اضغط على المادة لتعرف معلميها</p></div>
-    <div class="subjects" id="subjectList"></div>
-    <div class="portal" id="portal" hidden><a class="btn dark" id="portalLink" target="_blank" rel="noopener">الدخول لبوابة التعليم الإلكتروني</a></div>
-  </div>
-</section>
+<section id="news"><div class="wrap">
+  <div class="head"><h2>أخبار وإنجازات المدرسة</h2><p>تابع آخر المستجدات والإعلانات الهامة</p></div>
+  <div class="grid" id="newsList"></div>
+</div></section>
 
-<section class="alt" id="talents">
-  <div class="wrap">
-    <div class="head"><h2>المواهب</h2><p>اضغط على الموهبة لتعرف موهوبي المدرسة فيها</p></div>
-    <div class="talents" id="talentList"></div>
+<section id="about"><div class="wrap">
+  <div class="head"><h2>عن المدرسة</h2></div>
+  <div class="about">
+    <div class="glass pad"><p id="about1"></p><p id="about2"></p><p class="founded" id="founded" hidden></p></div>
+    <div class="photo glass" id="aboutPhoto" hidden><img alt="من داخل المدرسة"></div>
   </div>
-</section>
+</div></section>
 
-<section id="library">
-  <div class="wrap">
-    <div class="head"><h2>مكتبة المدرسة</h2></div>
-    <p class="libtext" id="libText" hidden></p>
-    <div id="libGroups"></div>
+<section id="management"><div class="wrap">
+  <div class="head"><h2>إدارة المدرسة</h2></div>
+  <div id="principal"></div>
+  <div class="grid" id="staffList" style="margin-top:16px"></div>
+  <div class="glass pad" style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+    <div><h3>المديرون السابقون</h3><p style="color:var(--muted)">تعرّف على من تولّوا إدارة المدرسة عبر السنين.</p></div>
+    <a class="btn clay" href="former.html">عرض المديرين السابقين</a>
   </div>
-</section>
+</div></section>
 
-<section class="alt" id="news">
-  <div class="wrap">
-    <div class="head"><h2>أخبار وإعلانات المدرسة</h2><p>تابع آخر المستجدات والإعلانات الهامة</p></div>
-    <div class="news-list" id="newsList"></div>
-  </div>
-</section>
+<section id="subjects"><div class="wrap">
+  <div class="head"><h2>المواد الدراسية والمعلمون</h2><p>اضغط على المادة لتعرف معلميها وملفاتهم</p></div>
+  <div class="grid" id="subjectList"></div>
+  <div style="text-align:center;margin-top:26px" id="portal" hidden><a class="btn dark" id="portalLink" target="_blank" rel="noopener">الدخول لبوابة التعليم الإلكتروني</a></div>
+</div></section>
 
-<section id="gallery">
-  <div class="wrap">
-    <div class="head"><h2>المعرض</h2><p>لحظات وأنشطة من حياة مدرستنا</p></div>
-    <div class="gal" id="galList"></div>
+<section id="honor"><div class="wrap">
+  <div class="glass pad" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:30px">
+    <div><h2>لوحة شرف المدرسة</h2><p style="color:var(--muted)">أوائل الطلاب والموهوبون وإنجازاتهم.</p></div>
+    <a class="btn clay" href="honor.html">المواهب والموهوبون</a>
   </div>
-</section>
+</div></section>
 
-<section class="contact" id="contact">
-  <div class="wrap">
-    <div class="head"><h2>يسعدنا تواصلكم</h2><p>نحن هنا للإجابة على استفساراتكم وملاحظاتكم دائماً</p></div>
-    <div class="ccards" id="ccards"></div>
-    <div class="map" id="mapBox" hidden><iframe id="mapFrame" loading="lazy" title="موقع المدرسة" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
-  </div>
-</section>
+<section id="library"><div class="wrap">
+  <div class="head"><h2>مكتبة المدرسة</h2></div>
+  <p class="libtext" id="libText" hidden></p>
+  <div class="albums" id="libAlbums"></div>
+</div></section>
+
+<section id="contact" class="contact-band"><div class="wrap">
+  <div class="head"><h2>يسعدنا تواصلكم</h2><p>نحن هنا للإجابة على استفساراتكم وملاحظاتكم دائماً</p></div>
+  <div class="ccards" id="ccards"></div>
+  <div class="map glass" id="mapBox" hidden><iframe id="mapFrame" loading="lazy" title="موقع المدرسة" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+</div></section>
 </main>
-
-<footer>
-  <div class="wrap">
-    <p>© <span id="year"></span> <span id="footName"></span>. جميع الحقوق محفوظة.</p>
-    <p id="designers" style="margin-top:6px"></p>
-  </div>
-</footer>
-
-<button class="up" id="up" aria-label="للأعلى">↑</button>
-<div class="modal" id="sm"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="smTitle"><button class="close" id="smClose" aria-label="إغلاق">✕</button><h3 id="smTitle"></h3><p class="sub">معلمو المادة</p><div id="smList"></div></div></div>
-<div class="lightbox" id="lb"><div><img id="lbImg" alt=""><p id="lbCap"></p></div></div>
-
-<script type="module" src="site.js"></script>
+<script type="module" src="home.js?v=1"></script>
 </body>
 </html>

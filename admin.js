@@ -1,230 +1,309 @@
-import { adminEmail } from './firebase-config.js';
-import { configured, loadSite, saveSite, addPhoto, deletePhoto, setCaption, addLibPhoto, deleteLibPhoto, login, logout, onUser } from './firebase.js';
+import { sb, configured, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, youtubeId, profilesMap } from './db.js?v=1';
+import { $, el, toast, fmtTime } from './ui.js?v=1';
 
-const $ = (id) => document.getElementById(id);
-let D = null;      // بيانات الموقع
-let G = [];
-let P = [];        // صور المكتبة [{id, groupId, data}]        // صور المعرض [{id, data, caption}]
+let me = null;
+const panel = $('#panel');
 
-if (!configured) $('cfgWarn').hidden = false;
-
-const ERR = {
-  'auth/invalid-credential': 'كلمة المرور غلط',
-  'auth/invalid-email': 'الإيميل مكتوب غلط',
-  'auth/too-many-requests': 'محاولات كتير، جرّب بعد شوية',
-  'auth/network-request-failed': 'مفيش اتصال بالإنترنت',
-  'permission-denied': 'مش مسموحلك تحفظ. اتأكد إنك داخل بإيميل الأدمن وإن قواعد Firestore متظبطة'
+// ================= الدخول =================
+async function boot() {
+  if (!configured) { $('#login').hidden = false; $('#loginErr').textContent = 'Supabase لسه مش مربوط. اتبع ملف SETUP.md.'; return; }
+  me = await myProfile();
+  if (!me) { $('#login').hidden = false; return; }
+  if (!['admin', 'editor'].includes(me.role) || me.banned) { $('#denied').hidden = false; return; }
+  $('#login').hidden = true; $('#denied').hidden = true; $('#app').hidden = false;
+  $('#roleTag').textContent = me.role === 'admin' ? 'مدير' : 'محرر';
+  buildTabs();
+}
+$('#loginForm').onsubmit = async (e) => {
+  e.preventDefault(); $('#loginErr').textContent = '';
+  if (!configured) return;
+  const { error } = await signIn($('#em').value.trim(), $('#pw').value);
+  if (error) { $('#loginErr').textContent = /Invalid login/i.test(error.message) ? 'الإيميل أو كلمة المرور غلط' : 'تعذّر الدخول'; return; }
+  boot();
 };
-const errMsg = (e) => ERR[e.code] || ERR[(e.code || '').replace('firestore/', '')] || e.message || 'حصل خطأ';
+const out = async () => { await signOut(); location.reload(); };
+$('#logout').onclick = out; $('#deniedOut').onclick = out;
 
-$('loginBtn').onclick = async () => {
-  $('loginErr').textContent = '';
-  if (!configured) { $('loginErr').textContent = 'Firebase لسه مش مربوط'; return; }
-  try { await login(adminEmail, $('pw').value); }
-  catch (e) { $('loginErr').textContent = errMsg(e); }
-};
-$('pw').onkeydown = (e) => { if (e.key === 'Enter') $('loginBtn').click(); };
-$('logout').onclick = async (e) => { e.preventDefault(); await logout(); };
+// ================= أدوات عامة =================
+const showErr = (e) => toast('خطأ: ' + ((e && e.message) || 'حصل خطأ'));
+const lab = (t) => el('label', '', t);
 
-onUser(async (user) => {
-  $('login').classList.toggle('hidden', !!user);
-  $('app').classList.toggle('hidden', !user);
-  if (user) await start();
-});
-
-const bind = { st_students: ['stats', 'students'], st_success: ['stats', 'success'], st_subjects: ['stats', 'subjects'], st_teachers: ['stats', 'teachers'],
-  c_phone: ['contact', 'phone'], c_address: ['contact', 'address'], c_facebook: ['contact', 'facebook'], c_mapLink: ['contact', 'mapLink'], c_mapEmbed: ['contact', 'mapEmbed'],
-  c_waParents: ['contact', 'waParents'], c_waBoys: ['contact', 'waBoys'], c_waGirls: ['contact', 'waGirls'],
-  s_name: ['school', 'name'], s_founded: ['school', 'founded'], s_district: ['school', 'district'], s_slogan: ['school', 'slogan'], s_about1: ['school', 'about1'], s_about2: ['school', 'about2'] };
-
-async function start() {
-  flash('جاري التحميل...');
-  const r = await loadSite({ withLibrary: true });
-  D = r.data; G = r.gallery; P = r.libPhotos; flash('');
-  for (const [id, [a, b]] of Object.entries(bind)) $(id).value = D[a][b] || '';
-  $('portalUrl').value = D.portalUrl || '';
-  $('designers').value = D.designers.join('، ');
-  $('libText').value = D.library.text || '';
-  drawFormer(); drawTalents(); drawLibrary();
-  drawMgmt(); drawTeachers(); drawNews(); drawGallery(); drawSubjects(); drawAbout();
-}
-
-const mk = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const inp = (val, ph, on, extra = {}) => mk('input', { value: val || '', placeholder: ph, oninput: (e) => on(e.target.value), ...extra });
-
-function subjSelect(t) {
-  const sel = mk('select', { onchange: (e) => (t.subject = e.target.value) });
-  const names = D.subjects.filter(Boolean);
-  if (t.subject && !names.includes(t.subject)) names.push(t.subject);
-  sel.append(mk('option', { value: '', textContent: '— اختر المادة —' }));
-  names.forEach((n) => sel.append(mk('option', { value: n, textContent: n, selected: n === t.subject })));
-  return sel;
-}
-
-function drawMgmt() {
-  const box = $('mgmt'); box.textContent = '';
-  D.management.forEach((m, i) => {
-    box.append(mk('div', { className: 'row three' }, inp(m.name, 'الاسم (مثال: أ. محمد أحمد)', (v) => (m.name = v)),
-      inp(m.role, 'المنصب (مدير المدرسة)', (v) => (m.role = v)),
-      inp(m.phone, 'رقم التليفون', (v) => (m.phone = v), { inputMode: 'tel', style: 'direction:ltr;text-align:left' }),
-      mk('button', { className: 'x', textContent: 'حذف', onclick: () => { D.management.splice(i, 1); drawMgmt(); } })));
-  });
-}
-$('addMgmt').onclick = () => { D.management.push({ name: '', role: '', phone: '' }); drawMgmt(); };
-
-function drawTeachers() {
-  const box = $('teachers'); box.textContent = '';
-  D.teachers.forEach((t, i) => {
-    box.append(mk('div', { className: 'row' }, inp(t.name, 'اسم المعلم (مثال: أ. أحمد محمد)', (v) => (t.name = v)), subjSelect(t),
-      mk('button', { className: 'x', textContent: 'حذف', onclick: () => { D.teachers.splice(i, 1); drawTeachers(); } })));
-  });
-}
-$('addTeacher').onclick = () => { D.teachers.push({ name: '', subject: '' }); drawTeachers(); };
-
-function drawSubjects() {
-  if (D.teachers) drawTeachers();
-  const box = $('subjects'); box.textContent = '';
-  D.subjects.forEach((s, i) => box.append(mk('div', { className: 'row one' }, inp(s, 'اسم المادة', (v) => (D.subjects[i] = v)),
-    mk('button', { className: 'x', textContent: 'حذف', onclick: () => { D.subjects.splice(i, 1); drawSubjects(); } }))));
-}
-$('addSubject').onclick = () => { D.subjects.push(''); drawSubjects(); };
-
-function drawNews() {
-  const box = $('news'); box.textContent = '';
-  D.news.forEach((n, i) => {
-    box.append(mk('div', { className: 'item' },
-      mk('div', { className: 'head' }, inp(n.date, '', (v) => (n.date = v), { type: 'date', style: 'width:auto' }),
-        mk('button', { className: 'x', textContent: 'حذف الخبر', onclick: () => { D.news.splice(i, 1); drawNews(); } })),
-      inp(n.title, 'عنوان الخبر', (v) => (n.title = v)),
-      mk('textarea', { value: n.body || '', placeholder: 'نص الخبر', style: 'margin-top:8px;min-height:80px', oninput: (e) => (n.body = e.target.value) })));
-  });
-}
-$('addNews').onclick = () => { D.news.unshift({ date: new Date().toISOString().slice(0, 10), title: '', body: '' }); drawNews(); };
-
-// تصغير الصورة قبل الحفظ (Firestore بيقبل مستند لحد 1 ميجا، فبنصغّر كويس)
-function shrink(file, max, q) {
-  return new Promise((res, rej) => {
-    const img = new Image(), u = URL.createObjectURL(file);
-    img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(u);
-      const out = c.toDataURL('image/jpeg', q);
-      out.length > 900000 ? rej(new Error('الصورة تقيلة، جرّب صورة تانية')) : res(out);
+// حقل واحد حسب نوعه. بيرجّع {node, get}
+function makeField(f, value, onChange) {
+  const wrap = el('div'); let cur = value;
+  if (f.type === 'bool') {
+    const l = el('label', 'chk'), c = el('input'); c.type = 'checkbox'; c.checked = !!value; l.append(c, f.label); wrap.append(l);
+    return { node: wrap, get: () => c.checked };
+  }
+  wrap.append(lab(f.label));
+  if (f.type === 'img') {
+    const pv = el('div', 'pv'), img = el('img'), file = el('input'), clear = el('button', 'btn glass-btn sm', 'حذف الصورة');
+    file.type = 'file'; file.accept = 'image/*'; clear.type = 'button';
+    const paint = () => { img.hidden = clear.hidden = !cur; if (cur) img.src = cur; };
+    file.onchange = async () => {
+      if (!file.files[0]) return; toast('جاري رفع الصورة...');
+      try { const r = await uploadFile(file.files[0], f.folder || 'misc', f.opts); cur = r.url; paint(); toast('تم الرفع. اضغط حفظ'); } catch (e) { showErr(e); } file.value = '';
     };
-    img.onerror = () => rej(new Error('الملف مش صورة صالحة'));
-    img.src = u;
-  });
+    clear.onclick = () => { cur = ''; paint(); };
+    pv.append(img, file, clear); wrap.append(pv); paint();
+    return { node: wrap, get: () => cur || null };
+  }
+  if (f.type === 'filelink') {
+    const t = el('input', 'field'); t.dir = 'ltr'; t.value = value || ''; t.placeholder = 'https://...';
+    const file = el('input'); file.type = 'file'; file.accept = 'application/pdf'; file.style.marginTop = '6px';
+    file.onchange = async () => { if (!file.files[0]) return; toast('جاري رفع الملف...'); try { const r = await uploadFile(file.files[0], f.folder || 'files'); t.value = r.url; toast('تم الرفع. اضغط حفظ'); } catch (e) { showErr(e); } file.value = ''; };
+    wrap.append(t, el('div', 'hint', 'الصق رابط، أو ارفع ملف PDF (حتى 20 ميجا)'), file);
+    return { node: wrap, get: () => t.value.trim() };
+  }
+  if (f.type === 'sel') {
+    const s = el('select', 'field');
+    (f.options || []).forEach((o) => { const op = el('option', '', o.label); op.value = o.value; s.append(op); });
+    s.value = value == null ? '' : value; wrap.append(s);
+    return { node: wrap, get: () => (s.value === '' && f.nullable ? null : s.value) };
+  }
+  const i = el(f.type === 'area' ? 'textarea' : 'input', 'field');
+  if (f.type === 'num') { i.type = 'number'; i.inputMode = 'numeric'; } else if (f.type === 'date') i.type = 'date'; else if (f.type !== 'area') i.type = 'text';
+  if (f.ltr) i.dir = 'ltr'; if (f.ph) i.placeholder = f.ph; if (f.max) i.maxLength = f.max;
+  i.value = value == null ? '' : value; wrap.append(i);
+  return { node: wrap, get: () => (f.type === 'num' ? parseInt(i.value, 10) || 0 : i.value.trim()) };
 }
 
-function drawGallery() {
-  const box = $('gallery'); box.textContent = '';
-  G.forEach((g, i) => box.append(mk('div', { className: 'thumb' }, mk('img', { src: g.data }),
-    mk('button', { className: 'x', textContent: '✕', onclick: async () => {
-      if (!confirm('تحذف الصورة دي؟')) return;
-      try { await deletePhoto(g.id); G.splice(i, 1); drawGallery(); } catch (e) { flash(errMsg(e), 'err'); }
-    } }),
-    inp(g.caption, 'تعليق (اختياري)', (v) => (g.caption = v)))));
-}
-$('galFile').onchange = async (e) => {
-  const files = [...e.target.files]; e.target.value = '';
-  try {
-    for (let i = 0; i < files.length; i++) {
-      flash(`جاري رفع الصورة ${i + 1} من ${files.length}...`);
-      const data = await shrink(files[i], 1100, 0.72);
-      G.push({ id: await addPhoto(data), data, caption: '' });
-      drawGallery();
-    }
-    flash('تم رفع الصور ✓', 'ok');
-  } catch (er) { flash(errMsg(er), 'err'); }
-};
+// قائمة CRUD عامة لأي جدول
+async function crud(box, cfg) {
+  box.textContent = '';
+  const head = el('div', 'a-head'); head.append(el('h2', '', cfg.title));
+  const add = el('button', 'btn clay sm', '+ إضافة'); head.append(add); box.append(head);
+  if (cfg.hint) box.append(el('p', 'hint', cfg.hint));
+  const listEl = el('div'); box.append(listEl);
+  let rows = await list(cfg.table, (q) => { if (cfg.filter) q = q.eq(cfg.filter[0], cfg.filter[1]); return q.order(cfg.order || 'sort'); });
+  const fields = typeof cfg.fields === 'function' ? await cfg.fields() : cfg.fields;
+  const label = (r) => (cfg.label ? cfg.label(r) : r.name || r.title || r.question || '') || '(بدون اسم)';
 
-function drawAbout() {
-  const p = $('aboutPrev'); p.textContent = '';
-  if (D.aboutImage) p.append(mk('img', { src: D.aboutImage, style: 'max-width:240px;border-radius:10px;display:block;margin-bottom:8px' }),
-    mk('button', { className: 'x', textContent: 'حذف الصورة', onclick: () => { D.aboutImage = ''; drawAbout(); } }));
-}
-$('aboutFile').onchange = async (e) => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
-  try { D.aboutImage = await shrink(f, 1000, 0.75); drawAbout(); flash('اتضافت الصورة، اضغط حفظ التعديلات', 'ok'); } catch (er) { flash(errMsg(er), 'err'); }
-};
-
-function flash(t, cls = '') { const m = $('msg'); m.textContent = t; m.className = cls; }
-
-$('saveBtn').onclick = async () => {
-  for (const [id, [a, b]] of Object.entries(bind)) D[a][b] = $(id).value.trim();
-  D.portalUrl = $('portalUrl').value.trim();
-  D.library.text = $('libText').value.trim();
-  D.designers = $('designers').value.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
-  flash('جاري الحفظ...');
-  try {
-    await saveSite(D);
-    for (const g of G) await setCaption(g.id, g.caption);
-    flash('تم الحفظ ✓', 'ok');
-  } catch (e) { flash(errMsg(e), 'err'); }
-};
-
-// ---------- المديرون السابقون
-function drawFormer() {
-  const box = $('former'); box.textContent = '';
-  D.formerManagers.forEach((m, i) => box.append(mk('div', { className: 'row' },
-    inp(m.name, 'الاسم', (v) => (m.name = v)), inp(m.period, 'مدة الإدارة (مثال: 2005 - 2012)', (v) => (m.period = v)),
-    mk('button', { className: 'x', textContent: 'حذف', onclick: () => { D.formerManagers.splice(i, 1); drawFormer(); } }))));
-}
-$('addFormer').onclick = () => { D.formerManagers.push({ name: '', period: '' }); drawFormer(); };
-
-// ---------- المواهب
-function drawTalents() {
-  const box = $('talents'); box.textContent = '';
-  D.talents.forEach((t, ti) => {
-    const kids = mk('div');
-    t.students.forEach((s, si) => kids.append(mk('div', { className: 'row' },
-      inp(s.name, 'اسم الطالب', (v) => (s.name = v)), inp(s.grade, 'الصف (اختياري)', (v) => (s.grade = v)),
-      mk('button', { className: 'x', textContent: 'حذف', onclick: () => { t.students.splice(si, 1); drawTalents(); } }))));
-    box.append(mk('div', { className: 'item' },
-      mk('div', { className: 'head' }, inp(t.name, 'اسم الموهبة', (v) => (t.name = v), { style: 'font-weight:700' }),
-        mk('button', { className: 'x', textContent: 'حذف الموهبة', onclick: () => { if (confirm('تحذف الموهبة وكل أسماء موهوبيها؟')) { D.talents.splice(ti, 1); drawTalents(); } } })),
-      mk('div', { className: 'sub-item' }, kids,
-        mk('button', { className: 'btn light', textContent: '+ إضافة موهوب', onclick: () => { t.students.push({ name: '', grade: '' }); drawTalents(); } }))));
-  });
-}
-$('addTalent').onclick = () => { D.talents.push({ name: '', students: [] }); drawTalents(); };
-
-// ---------- مكتبة المدرسة
-function drawLibrary() {
-  const box = $('libGroups'); box.textContent = '';
-  D.library.groups.forEach((g, gi) => {
-    const thumbs = mk('div', { className: 'thumbs' });
-    P.filter((p) => p.groupId === g.id).forEach((p) => thumbs.append(mk('div', { className: 'thumb' }, mk('img', { src: p.data }),
-      mk('button', { className: 'x', textContent: '✕', onclick: async () => {
-        if (!confirm('تحذف الصورة دي؟')) return;
-        try { await deleteLibPhoto(p.id); P = P.filter((x) => x.id !== p.id); drawLibrary(); } catch (e) { flash(errMsg(e), 'err'); }
-      } }))));
-    const file = mk('input', { type: 'file', accept: 'image/*', multiple: true, onchange: async (e) => {
-      const files = [...e.target.files]; e.target.value = '';
+  const draw = (openId) => {
+    listEl.textContent = '';
+    if (!rows.length) listEl.append(el('div', 'empty', 'لا يوجد عناصر بعد. اضغط "+ إضافة".'));
+    rows.forEach((r) => listEl.append(card(r, r.id === openId)));
+    add.hidden = !!(cfg.max && rows.length >= cfg.max);
+  };
+  const card = (r, open) => {
+    const d = el('details', 'a-card'); d.open = open;
+    const sum = el('summary', '', label(r)); d.append(sum);
+    const body = el('div', 'a-body'), got = {};
+    fields.forEach((f) => { const fld = makeField(f, r[f.key]); got[f.key] = fld; body.append(fld.node); });
+    const acts = el('div', 'a-actions'), save = el('button', 'btn clay sm', 'حفظ'), del = el('button', 'btn danger sm', 'حذف');
+    save.onclick = async () => {
+      const patch = {}; fields.forEach((f) => (patch[f.key] = got[f.key].get()));
+      save.disabled = true;
       try {
-        for (let i = 0; i < files.length; i++) {
-          flash(`جاري رفع الصورة ${i + 1} من ${files.length}...`);
-          const data = await shrink(files[i], 1100, 0.72);
-          P.push({ id: await addLibPhoto(g.id, data), groupId: g.id, data });
-          drawLibrary();
-        }
-        flash('تم رفع الصور ✓ (اضغط حفظ لو غيّرت العنوان)', 'ok');
-      } catch (er) { flash(errMsg(er), 'err'); }
-    } });
-    box.append(mk('div', { className: 'item' },
-      mk('div', { className: 'head' }, inp(g.title, 'عنوان المجموعة (مثال: معرض الكتاب)', (v) => (g.title = v), { style: 'font-weight:700' }),
-        mk('button', { className: 'x', textContent: 'حذف المجموعة', onclick: async () => {
-          if (!confirm('تحذف المجموعة وكل صورها؟')) return;
-          try {
-            for (const p of P.filter((x) => x.groupId === g.id)) await deleteLibPhoto(p.id);
-            P = P.filter((x) => x.groupId !== g.id); D.library.groups.splice(gi, 1); drawLibrary();
-            flash('اتحذفت، اضغط حفظ التعديلات', 'ok');
-          } catch (er) { flash(errMsg(er), 'err'); }
-        } })),
-      file, thumbs));
+        await update(cfg.table, r.id, patch);
+        fields.filter((f) => f.type === 'img').forEach((f) => { if (r[f.key] && r[f.key] !== patch[f.key]) removeFile(r[f.key]); });
+        Object.assign(r, patch); sum.textContent = label(r); toast('تم الحفظ ✓');
+      } catch (e) { showErr(e); } finally { save.disabled = false; }
+    };
+    del.onclick = async () => {
+      if (!confirm('تحذف "' + label(r) + '"؟ لا يمكن التراجع.')) return;
+      try {
+        if (cfg.onDelete) await cfg.onDelete(r);
+        await remove(cfg.table, r.id);
+        fields.filter((f) => f.type === 'img').forEach((f) => r[f.key] && removeFile(r[f.key]));
+        rows = rows.filter((x) => x.id !== r.id); draw(); toast('تم الحذف');
+      } catch (e) { showErr(e); }
+    };
+    acts.append(save, del); body.append(acts); d.append(body);
+    if (cfg.extra) { const x = cfg.extra(r); if (x) body.append(x); }
+    return d;
+  };
+  add.onclick = async () => {
+    try { const row = await insert(cfg.table, { ...(cfg.defaults || {}), ...(cfg.filter ? { [cfg.filter[0]]: cfg.filter[1] } : {}), ...(cfg.sortNew ? { sort: rows.length + 1 } : {}) }); rows.push(row); draw(row.id); }
+    catch (e) { showErr(e); }
+  };
+  draw();
+}
+
+// مدير صور داخل ألبوم
+function photosManager(album) {
+  const w = el('div', 'nested'); w.append(el('h4', '', 'صور الألبوم (عدد غير محدود)'));
+  const grid = el('div', 'thumbs'), file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.multiple = true;
+  w.append(file, grid);
+  let photos = [];
+  const draw = () => {
+    grid.textContent = '';
+    photos.forEach((p) => {
+      const t = el('div', 'thumb'), i = el('img'); i.src = p.url; i.loading = 'lazy'; const x = el('button', '', '✕');
+      x.type = 'button'; x.onclick = async () => { if (!confirm('تحذف الصورة؟')) return; try { await remove('album_photos', p.id); removeFile(p.url); photos = photos.filter((q) => q.id !== p.id); draw(); } catch (e) { showErr(e); } };
+      t.append(i, x); grid.append(t);
+    });
+    if (!photos.length) grid.append(el('div', 'hint', 'لا توجد صور بعد'));
+  };
+  list('album_photos', (q) => q.eq('album_id', album.id).order('sort')).then((r) => { photos = r; draw(); });
+  file.onchange = async () => {
+    const files = [...file.files]; file.value = '';
+    for (let n = 0; n < files.length; n++) {
+      toast(`جاري رفع الصورة ${n + 1} من ${files.length}...`);
+      try { const up = await uploadFile(files[n], 'albums/' + album.id); photos.push(await insert('album_photos', { album_id: album.id, url: up.url, sort: photos.length + 1 })); draw(); }
+      catch (e) { showErr(e); break; }
+    }
+    toast('تم رفع الصور ✓');
+  };
+  return w;
+}
+async function deleteAlbumPhotos(album) {
+  const ph = await list('album_photos', (q) => q.eq('album_id', album.id));
+  ph.forEach((p) => removeFile(p.url)); if (album.cover_url) removeFile(album.cover_url);
+}
+
+// ================= الأقسام =================
+const T = (key, label, extra = {}) => ({ key, label, type: 'text', ...extra });
+const A = (key, label, extra = {}) => ({ key, label, type: 'area', ...extra });
+const IMG = (key, label, folder, opts) => ({ key, label, type: 'img', folder, opts });
+const SORT = { key: 'sort', label: 'الترتيب (رقم أصغر = أول)', type: 'num' };
+
+const SECTIONS = [
+  { id: 'settings', title: 'الرئيسية', run: renderSettings },
+  { id: 'posts', title: 'المنشورات', run: renderPosts },
+  { id: 'principal', title: 'مدير المدرسة', run: (b) => crud(b, { title: 'مدير المدرسة الحالي', table: 'management', filter: ['kind', 'principal'], defaults: { kind: 'principal', role: 'مدير المدرسة' }, max: 1, hint: 'بياناته وكلمته بتظهر في قسم الإدارة.', fields: [T('name', 'الاسم'), T('role', 'المنصب'), IMG('photo_url', 'الصورة الشخصية', 'people', { max: 700, q: 0.82 }), A('bio', 'نبذة تعريفية'), A('word', 'كلمة مدير المدرسة'), T('phone', 'رقم التليفون', { ltr: true })] }) },
+  { id: 'staff', title: 'الإدارة', run: (b) => crud(b, { title: 'الوكلاء وفريق الإدارة', table: 'management', filter: ['kind', 'staff'], defaults: { kind: 'staff' }, sortNew: true, fields: [T('name', 'الاسم'), T('role', 'المنصب (مثال: وكيل المدرسة)'), IMG('photo_url', 'الصورة الشخصية', 'people', { max: 700 }), A('bio', 'نبذة'), T('phone', 'رقم التليفون', { ltr: true }), SORT] }) },
+  { id: 'former', title: 'المديرون السابقون', run: (b) => crud(b, { title: 'المديرون السابقون', table: 'management', filter: ['kind', 'former'], defaults: { kind: 'former' }, sortNew: true, hint: 'اكتب سنة البداية والنهاية بإيدك (مثال: من 1900 إلى 2000). بتظهر كتايم لاين في صفحة المديرين السابقين.', fields: [T('name', 'الاسم'), IMG('photo_url', 'الصورة الشخصية', 'people', { max: 700 }), T('from_year', 'من (تاريخ أو سنة البداية)', { max: 40 }), T('to_year', 'إلى (تاريخ أو سنة النهاية)', { max: 40 }), A('bio', 'نبذة (اختياري)'), SORT] }) },
+  { id: 'subjects', title: 'المواد', run: (b) => crud(b, { title: 'المواد الدراسية', table: 'subjects', sortNew: true, fields: [T('name', 'اسم المادة'), SORT] }) },
+  { id: 'teachers', title: 'المعلمون', run: renderTeachers },
+  { id: 'honor', title: 'لوحة الشرف', run: renderHonor },
+  { id: 'gallery', title: 'ألبومات المعرض', run: (b) => crud(b, albumCfg('gallery', 'ألبومات المعرض')) },
+  { id: 'library', title: 'المكتبة', run: (b) => crud(b, albumCfg('library', 'ألبومات مكتبة المدرسة')) },
+  { id: 'works', title: 'أعمال الطلاب', run: (b) => crud(b, { title: 'معرض أعمال الطلاب', table: 'works', sortNew: true, fields: [T('title', 'عنوان العمل'), T('student_name', 'اسم الطالب'), T('grade', 'الصف'), IMG('image_url', 'صورة العمل', 'works'), A('description', 'وصف'), SORT] }) },
+  { id: 'news', title: 'الأخبار', run: (b) => crud(b, { title: 'أخبار وإنجازات المدرسة', table: 'news', order: 'date', fields: [T('title', 'العنوان'), A('body', 'التفاصيل'), { key: 'date', label: 'التاريخ', type: 'date' }] }) },
+  { id: 'reports', title: 'البلاغات', run: renderReports },
+  { id: 'users', title: 'المستخدمون', admin: true, run: renderUsers }
+];
+
+function albumCfg(kind, title) {
+  return { title, table: 'albums', filter: ['kind', kind], defaults: { kind }, sortNew: true, hint: 'كل ألبوم له عنوان ووصف وصورة غلاف، وبداخله صور بعدد غير محدود.', fields: [T('title', 'عنوان الألبوم'), A('description', 'وصف'), IMG('cover_url', 'صورة الغلاف (لو سبتها فاضية بتتاخد أول صورة)', 'albums'), SORT], extra: photosManager, onDelete: deleteAlbumPhotos };
+}
+
+function buildTabs() {
+  const tabs = $('#tabs'); tabs.textContent = '';
+  SECTIONS.filter((s) => !s.admin || me.role === 'admin').forEach((s, i) => {
+    const b = el('button', '', s.title); b.onclick = () => { [...tabs.children].forEach((x) => x.classList.toggle('on', x === b)); panel.textContent = 'جاري التحميل...'; const box = el('div'); Promise.resolve(s.run(box)).then(() => { panel.textContent = ''; panel.append(box); }).catch((e) => { panel.textContent = ''; showErr(e); }); };
+    tabs.append(b); if (i === 0) b.click();
   });
 }
-$('addLibGroup').onclick = () => { D.library.groups.push({ id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: '' }); drawLibrary(); };
+
+// ----- المعلمون
+async function renderTeachers(box) {
+  const subs = await list('subjects', (q) => q.order('sort'));
+  const opts = [{ value: '', label: '— اختر المادة —' }, ...subs.map((s) => ({ value: s.id, label: s.name }))];
+  return crud(box, {
+    title: 'المعلمون', table: 'teachers', sortNew: true, hint: 'أول معلم في كل مادة (حسب الترتيب) بيظهر بلون مميز في الموقع.',
+    fields: [T('name', 'الاسم'), { key: 'subject_id', label: 'المادة', type: 'sel', options: opts, nullable: true }, T('grades', 'الصفوف اللي بيدرّسها (مثال: الأول والثاني الثانوي)'), IMG('photo_url', 'الصورة الشخصية', 'people', { max: 700 }), A('bio', 'نبذة تعريفية'), SORT],
+    label: (r) => r.name + ((subs.find((s) => s.id === r.subject_id) || {}).name ? ' — ' + subs.find((s) => s.id === r.subject_id).name : ''),
+    extra: (t) => { const w = el('div', 'nested'); w.append(el('h4', '', 'الملفات والمذكرات ومصادر الشرح')); const inner = el('div'); w.append(inner);
+      crud(inner, { title: 'ملفات المعلم', table: 'teacher_files', filter: ['teacher_id', t.id], sortNew: true, fields: [T('title', 'عنوان الملف'), { key: 'kind', label: 'النوع', type: 'sel', options: [{ value: 'pdf', label: 'ملف PDF / مذكرة' }, { value: 'link', label: 'رابط شرح' }] }, { key: 'url', label: 'الرابط أو الملف', type: 'filelink', folder: 'files' }, SORT] }); return w; },
+    onDelete: async (t) => { const fs = await list('teacher_files', (q) => q.eq('teacher_id', t.id)); fs.forEach((f) => /\/media\//.test(f.url) && removeFile(f.url)); }
+  });
+}
+
+// ----- لوحة الشرف
+async function renderHonor(box) {
+  const wrap = el('div'); box.append(wrap);
+  const talentsBox = el('div'), studentsBox = el('div'); wrap.append(talentsBox, el('hr'), studentsBox);
+  await crud(talentsBox, { title: 'المواهب (التخصصات)', table: 'talents', sortNew: true, hint: 'مثال: البرمجة وعلوم الحاسب، التربية الفنية...', fields: [T('name', 'اسم الموهبة'), SORT] });
+  const talents = await list('talents', (q) => q.order('sort'));
+  await crud(studentsBox, {
+    title: 'الطلاب الموهوبون والأوائل', table: 'honor_students', sortNew: true, hint: 'علّم "من أوائل الطلاب" عشان يظهر في قسم الأوائل.',
+    fields: [T('name', 'اسم الطالب'), T('grade', 'الصف'), { key: 'talent_id', label: 'الموهبة', type: 'sel', nullable: true, options: [{ value: '', label: '— بدون —' }, ...talents.map((t) => ({ value: t.id, label: t.name }))] }, IMG('photo_url', 'صورة الطالب', 'honor', { max: 700 }), A('achievements', 'الإنجازات والجوائز والشهادات'), { key: 'is_top', label: 'من أوائل الطلاب', type: 'bool' }, SORT]
+  });
+}
+
+// ----- إعدادات الرئيسية
+async function renderSettings(box) {
+  const S = await getSettings();
+  box.append(Object.assign(el('div', 'a-head'), {}));
+  box.firstChild.append(el('h2', '', 'إعدادات الصفحة الرئيسية'));
+  const spec = [
+    ['school.name', 'اسم المدرسة', 'text'], ['school.district', 'الإدارة التعليمية والمحافظة', 'text'], ['school.slogan', 'الجملة التعريفية', 'text'], ['school.founded', 'تاريخ إنشاء المدرسة', 'text'],
+    ['heroImage', 'الصورة الرئيسية الكبيرة (الهيرو)', 'img', 'site'], ['school.about1', 'عن المدرسة - الفقرة الأولى', 'area'], ['school.about2', 'عن المدرسة - الفقرة الثانية', 'area'], ['aboutImage', 'صورة قسم عن المدرسة', 'img', 'site'],
+    ['stats.students', 'عدد الطلاب', 'text'], ['stats.teachers', 'عدد المعلمين', 'text'], ['stats.classes', 'عدد الفصول', 'text'], ['stats.years', 'سنوات الخبرة', 'text'], ['stats.success', 'نسبة النجاح %', 'text'],
+    ['libraryText', 'نص مكتبة المدرسة', 'area'], ['portalUrl', 'رابط بوابة التعليم الإلكتروني', 'text', null, true],
+    ['contact.address', 'العنوان', 'text'], ['contact.phone', 'رقم التليفون', 'text', null, true], ['contact.facebook', 'رابط فيسبوك', 'text', null, true], ['contact.mapLink', 'رابط الموقع على خرائط جوجل', 'text', null, true], ['contact.mapEmbed', 'رابط الخريطة المضمّنة (iframe)', 'text', null, true],
+    ['contact.waParents', 'جروب واتساب - أولياء الأمور', 'text', null, true], ['contact.waBoys', 'جروب واتساب - الطلاب (بنين)', 'text', null, true], ['contact.waGirls', 'جروب واتساب - الطالبات (بنات)', 'text', null, true]
+  ];
+  const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+  const set = (o, p, v) => { const ks = p.split('.'); const l = ks.pop(); ks.reduce((a, k) => (a[k] = a[k] || {}), o)[l] = v; };
+  const form = el('div', 'glass pad'), fields = [];
+  spec.forEach(([path, label, type, folder, ltr]) => { const f = makeField({ key: path, label, type: type === 'img' ? 'img' : type, folder, ltr, opts: path === 'heroImage' ? { max: 2000 } : undefined }, get(S, path)); fields.push([path, f]); form.append(f.node); });
+  const des = makeField({ key: 'designers', label: 'أسماء المصممين (مفصولة بفاصلة)', type: 'text' }, S.designers.join('، ')); form.append(des.node);
+  const save = el('button', 'btn clay', 'حفظ التعديلات'); save.style.marginTop = '14px'; form.append(save); box.append(form);
+  save.onclick = async () => {
+    const out = JSON.parse(JSON.stringify(S));
+    fields.forEach(([p, f]) => set(out, p, f.get() || ''));
+    out.designers = des.get().split(/[,،]/).map((x) => x.trim()).filter(Boolean);
+    save.disabled = true;
+    try { await saveSettings(out); [['heroImage'], ['aboutImage']].forEach(([k]) => { if (S[k] && S[k] !== out[k]) removeFile(S[k]); }); Object.assign(S, out); toast('تم الحفظ ✓'); } catch (e) { showErr(e); } finally { save.disabled = false; }
+  };
+}
+
+// ----- المنشورات
+async function renderPosts(box) {
+  const head = el('div', 'a-head'); head.append(el('h2', '', 'المنشورات'));
+  const add = el('button', 'btn clay sm', '+ منشور جديد'); head.append(add); box.append(head);
+  box.append(el('p', 'hint', 'الصور والفيديوهات (حتى 50 ميجا) بتترفع مباشرة. للفيديوهات الأكبر استخدم رابط يوتيوب.'));
+  const listEl = el('div'); box.append(listEl);
+  let posts = await list('posts', (q) => q.order('pinned', { ascending: false }).order('created_at', { ascending: false }));
+  const draw = (openId) => { listEl.textContent = ''; if (!posts.length) listEl.append(el('div', 'empty', 'لا توجد منشورات بعد')); posts.forEach((p) => listEl.append(postCard(p, p.id === openId))); };
+  const postCard = (p, open) => {
+    const d = el('details', 'a-card'); d.open = open; const sum = el('summary', '', (p.pinned ? '📌 ' : '') + (p.title || '(منشور جديد)')); d.append(sum);
+    const body = el('div', 'a-body'), fT = makeField(T('title', 'العنوان'), p.title), fTp = makeField(T('topic', 'الموضوع (تصنيف قصير)'), p.topic), fB = makeField(A('body', 'نص المنشور'), p.body), fP = makeField({ type: 'bool', label: '📌 تثبيت المنشور في الأعلى' }, p.pinned);
+    body.append(fT.node, fTp.node, fB.node, fP.node);
+    // الوسائط
+    const mw = el('div', 'nested'); mw.append(el('h4', '', 'الصور والفيديوهات')); const grid = el('div', 'thumbs'); let media = [];
+    const drawM = () => { grid.textContent = ''; media.forEach((m) => { const t = el('div', 'thumb'); if (m.kind === 'image') { const i = el('img'); i.src = m.url; t.append(i); } else t.textContent = m.kind === 'youtube' ? '▶ يوتيوب' : '🎬 فيديو'; const x = el('button', '', '✕'); x.type = 'button'; x.onclick = async () => { try { await remove('post_media', m.id); if (m.kind !== 'youtube') removeFile(m.url); media = media.filter((q) => q.id !== m.id); drawM(); } catch (e) { showErr(e); } }; t.append(x); grid.append(t); }); if (!media.length) grid.append(el('div', 'hint', 'لا توجد وسائط')); };
+    list('post_media', (q) => q.eq('post_id', p.id).order('sort')).then((r) => { media = r; drawM(); });
+    const fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.multiple = true;
+    const fv = el('input'); fv.type = 'file'; fv.accept = 'video/mp4,video/webm';
+    const addMedia = async (files, kind) => { for (const f of files) { toast('جاري الرفع...'); try { const up = await uploadFile(f, 'posts/' + p.id); media.push(await insert('post_media', { post_id: p.id, kind, url: up.url, sort: media.length + 1 })); drawM(); } catch (e) { showErr(e); break; } } toast('تم الرفع ✓'); };
+    fi.onchange = () => { const f = [...fi.files]; fi.value = ''; addMedia(f, 'image'); };
+    fv.onchange = () => { const f = [...fv.files]; fv.value = ''; addMedia(f, 'video'); };
+    const yt = el('input', 'field'); yt.dir = 'ltr'; yt.placeholder = 'رابط فيديو يوتيوب'; const ytb = el('button', 'btn glass-btn sm', 'إضافة الفيديو');
+    ytb.type = 'button'; ytb.onclick = async () => { const u = yt.value.trim(); if (!youtubeId(u)) { toast('رابط يوتيوب غير صحيح'); return; } try { media.push(await insert('post_media', { post_id: p.id, kind: 'youtube', url: u, sort: media.length + 1 })); yt.value = ''; drawM(); } catch (e) { showErr(e); } };
+    mw.append(grid, lab('إضافة صور'), fi, lab('رفع فيديو (mp4 حتى 50 ميجا)'), fv, lab('أو رابط يوتيوب'), yt, ytb); body.append(mw);
+    const acts = el('div', 'a-actions'), save = el('button', 'btn clay sm', 'حفظ المنشور'), del = el('button', 'btn danger sm', 'حذف المنشور');
+    save.onclick = async () => { const patch = { title: fT.get(), topic: fTp.get(), body: fB.get(), pinned: fP.get(), updated_at: new Date().toISOString() }; try { await update('posts', p.id, patch); Object.assign(p, patch); sum.textContent = (p.pinned ? '📌 ' : '') + (p.title || '(منشور جديد)'); toast('تم الحفظ ✓'); } catch (e) { showErr(e); } };
+    del.onclick = async () => { if (!confirm('تحذف المنشور بكل تعليقاته وتفاعلاته؟')) return; try { media.filter((m) => m.kind !== 'youtube').forEach((m) => removeFile(m.url)); await remove('posts', p.id); posts = posts.filter((x) => x.id !== p.id); draw(); toast('تم الحذف'); } catch (e) { showErr(e); } };
+    acts.append(save, del); body.append(acts); d.append(body); return d;
+  };
+  add.onclick = async () => { try { const row = await insert('posts', { author_id: me.id }); posts.unshift(row); draw(row.id); } catch (e) { showErr(e); } };
+  draw();
+}
+
+// ----- البلاغات
+async function renderReports(box) {
+  const head = el('div', 'a-head'); head.append(el('h2', '', 'بلاغات التعليقات')); box.append(head);
+  const reps = await list('reports', (q) => q.order('created_at', { ascending: false }));
+  if (!reps.length) { box.append(el('div', 'empty', 'لا توجد بلاغات')); return; }
+  const comments = await list('comments', (q) => q.in('id', [...new Set(reps.map((r) => r.comment_id))]));
+  const prof = await profilesMap([...reps.map((r) => r.user_id), ...comments.map((c) => c.user_id)]);
+  reps.forEach((r) => {
+    const c = comments.find((x) => x.id === r.comment_id); const card = el('div', 'rep glass');
+    card.append(el('b', '', 'التعليق: ' + (c ? c.body : '(محذوف)')), el('div', 'hint', 'صاحب التعليق: ' + ((c && prof[c.user_id] && prof[c.user_id].name) || '-') + ' | المبلّغ: ' + ((prof[r.user_id] && prof[r.user_id].name) || '-') + ' | ' + fmtTime(r.created_at)), el('div', '', 'السبب: ' + (r.reason || 'بدون سبب')));
+    const a = el('div', 'a-actions'), dc = el('button', 'btn danger sm', 'حذف التعليق'), ig = el('button', 'btn glass-btn sm', 'تجاهل البلاغ');
+    dc.onclick = async () => { if (!confirm('تحذف التعليق؟')) return; try { await remove('comments', r.comment_id); card.remove(); toast('تم حذف التعليق'); } catch (e) { showErr(e); } };
+    ig.onclick = async () => { try { await remove('reports', r.id); card.remove(); } catch (e) { showErr(e); } };
+    a.append(dc, ig); card.append(a); box.append(card);
+  });
+}
+
+// ----- المستخدمون (للمدير بس)
+async function renderUsers(box) {
+  const head = el('div', 'a-head'); head.append(el('h2', '', 'المستخدمون والصلاحيات')); box.append(head);
+  box.append(el('p', 'hint', 'مدير: كل الصلاحيات | محرر: يدير المحتوى والمنشورات ويحذف التعليقات | مستخدم: تفاعل وتعليق فقط. الحظر بيمنع الحساب من التفاعل والتعليق.'));
+  const users = await list('profiles', (q) => q.order('created_at', { ascending: false }).limit(300));
+  users.forEach((u) => {
+    const d = el('details', 'a-card'), s = el('summary', '', (u.name || '(بدون اسم)') + (u.banned ? ' 🚫' : '') + ' — ' + ({ admin: 'مدير', editor: 'محرر', user: 'مستخدم' }[u.role])); d.append(s);
+    const body = el('div', 'a-body'), role = makeField({ key: 'role', label: 'الصلاحية', type: 'sel', options: [{ value: 'user', label: 'مستخدم' }, { value: 'editor', label: 'محرر' }, { value: 'admin', label: 'مدير' }] }, u.role), ban = makeField({ type: 'bool', label: 'محظور' }, u.banned);
+    const save = el('button', 'btn clay sm', 'حفظ'); const self = u.id === me.id;
+    if (self) { body.append(el('p', 'hint', 'ده حسابك، مش ممكن تغيّر صلاحياتك.')); } else { body.append(role.node, ban.node, save); }
+    save.onclick = async () => { try { await update('profiles', u.id, { role: role.get(), banned: ban.get() }); u.role = role.get(); u.banned = ban.get(); s.textContent = (u.name || '(بدون اسم)') + (u.banned ? ' 🚫' : '') + ' — ' + ({ admin: 'مدير', editor: 'محرر', user: 'مستخدم' }[u.role]); toast('تم الحفظ ✓'); } catch (e) { showErr(e); } };
+    d.append(body); box.append(d);
+  });
+}
+
+boot();
