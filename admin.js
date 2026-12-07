@@ -9,7 +9,7 @@ async function boot() {
   if (!configured) { $('#login').hidden = false; $('#loginErr').textContent = 'Supabase لسه مش مربوط. اتبع ملف SETUP.md.'; return; }
   me = await myProfile();
   if (!me) { $('#login').hidden = false; return; }
-  if (!['admin', 'editor'].includes(me.role) || me.banned) { $('#denied').hidden = false; return; }
+  if (!['admin', 'editor'].includes(me.role) || me.banned) { $('#login').hidden = true; $('#denied').hidden = false; return; }
   $('#login').hidden = true; $('#denied').hidden = true; $('#app').hidden = false;
   $('#roleTag').textContent = me.role === 'admin' ? 'مدير' : 'محرر';
   buildTabs();
