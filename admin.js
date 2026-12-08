@@ -1,4 +1,4 @@
-import { sb, configured, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, youtubeId, profilesMap } from './db.js?v=1';
+import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, youtubeId, profilesMap } from './db.js?v=1';
 import { $, el, toast, fmtTime } from './ui.js?v=1';
 
 let me = null;
@@ -9,7 +9,9 @@ async function boot() {
   if (!configured) { $('#login').hidden = false; $('#loginErr').textContent = 'Supabase لسه مش مربوط. اتبع ملف SETUP.md.'; return; }
   me = await myProfile();
   if (!me) { $('#login').hidden = false; return; }
-  if (!['admin', 'editor'].includes(me.role) || me.banned) { $('#login').hidden = true; $('#denied').hidden = false; return; }
+  if (!['admin', 'editor'].includes(me.role) || me.banned) { $('#login').hidden = true; $('#denied').hidden = false;
+    const u = await currentUser(); const d = el('p', 'hint', 'الحساب: ' + ((u && u.email) || '-') + ' | الصلاحية المقروءة: ' + me.role + (me.banned ? ' | محظور' : '') + (lastProfileError ? ' | خطأ: ' + lastProfileError : ''));
+    d.dir = 'ltr'; $('#denied').append(d); return; }
   $('#login').hidden = true; $('#denied').hidden = true; $('#app').hidden = false;
   $('#roleTag').textContent = me.role === 'admin' ? 'مدير' : 'محرر';
   buildTabs();

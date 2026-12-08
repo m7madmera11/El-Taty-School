@@ -47,11 +47,15 @@ export async function currentUser() {
   const { data } = await sb.auth.getSession();
   return (data.session && data.session.user) || null;
 }
+export let lastProfileError = '';
 export async function myProfile() {
   const u = await currentUser();
   if (!u) return null;
-  const rows = await list('profiles', (q) => q.eq('id', u.id));
-  return rows[0] || { id: u.id, name: '', role: 'user', avatar_url: null, banned: false };
+  lastProfileError = '';
+  const { data, error } = await sb.from('profiles').select('*').eq('id', u.id);
+  if (error) lastProfileError = error.message;
+  else if (!data || !data.length) lastProfileError = 'لا يوجد صف لهذا الحساب في جدول profiles';
+  return (data && data[0]) || { id: u.id, name: '', role: 'user', avatar_url: null, banned: false, _email: u.email };
 }
 // ملاحظة: ما بنعملش طلبات Supabase جوه الـ callback نفسه عشان ما يحصلش تعليق
 export function onAuth(cb) {
