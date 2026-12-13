@@ -104,8 +104,8 @@ export function createClient(url, anon) {
       if (d.access_token) { session = mkSession(d); save(); emit('SIGNED_IN'); return { data: { user: session.user, session }, error: null }; }
       return { data: { user: d.user || d, session: null }, error: null };
     },
-    async resetPasswordForEmail(email) {
-      const { r, d } = await authPost('recover', { email });
+    async resetPasswordForEmail(email, o = {}) {
+      const { r, d } = await authPost('recover' + (o.redirectTo ? '?redirect_to=' + encodeURIComponent(o.redirectTo) : ''), { email });
       if (!r) return { data: null, error: { message: NET } };
       return r.ok ? { data: {}, error: null } : { data: null, error: errOf(d, r) };
     },
@@ -154,5 +154,25 @@ export function createClient(url, anon) {
     }
   };
 
+  // رابط استرجاع كلمة المرور: بيرجع للموقع ومعاه التوكن في الـ hash
+  try {
+    const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+    if (h.get('access_token') && h.get('type') === 'recovery') {
+      history.replaceState(null, '', location.pathname + location.search);
+      window.__recovery = true;
+      (async () => {
+        try {
+          const tok = h.get('access_token');
+          const r = await fetch(url + '/auth/v1/user', { headers: { apikey: anon, Authorization: 'Bearer ' + tok } });
+          const u = await r.json();
+          if (!r.ok) throw new Error('bad');
+          session = mkSession({ access_token: tok, refresh_token: h.get('refresh_token'), expires_in: parseInt(h.get('expires_in') || '3600', 10), user: u });
+          save(); emit('SIGNED_IN'); window.dispatchEvent(new Event('sb-recovery'));
+        } catch (e) { window.__recovery = false; window.dispatchEvent(new Event('sb-recovery-failed')); }
+      })();
+    } else if (h.get('error_code') || h.get('error_description')) {
+      history.replaceState(null, '', location.pathname + location.search); window.__recoveryError = true;
+    }
+  } catch (e) { /* تجاهل */ }
   return { from: (t) => new Q(t), auth, storage };
 }

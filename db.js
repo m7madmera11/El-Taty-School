@@ -65,7 +65,7 @@ export function onAuth(cb) {
 export const signIn = (email, password) => sb.auth.signInWithPassword({ email, password });
 export const signUp = (email, password, name) => sb.auth.signUp({ email, password, options: { data: { name } } });
 export const signOut = () => sb.auth.signOut();
-export const resetRequest = (email) => sb.auth.resetPasswordForEmail(email);
+export const resetRequest = (email) => sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname.replace(/[^/]*$/, '') + 'index.html' });
 export const verifyReset = (email, token) => sb.auth.verifyOtp({ email, token, type: 'recovery' });
 export const setPassword = (password) => sb.auth.updateUser({ password });
 export async function updateMyProfile(patch) {

@@ -136,7 +136,7 @@ export function openAuth(reason) {
       M.s.append(tabs, form);
       // ---- استرجاع كلمة المرور بالكود
       const rf = el('div', 'auth-form'); rf.hidden = true;
-      const rInfo = el('p', 'sub', 'اكتب الإيميل اللي سجلت بيه وهنبعتلك كود على الإيميل.');
+      const rInfo = el('p', 'sub', 'اكتب الإيميل اللي سجلت بيه وهنبعتلك رسالة على الإيميل فيها كود أو رابط.');
       const rMail = el('input'); rMail.type = 'email'; rMail.dir = 'ltr'; rMail.placeholder = 'الإيميل'; rMail.autocomplete = 'email';
       const rSend = el('button', 'btn clay', 'إرسال الكود'); rSend.type = 'button';
       const rCode = el('input'); rCode.dir = 'ltr'; rCode.placeholder = 'الكود اللي وصلك على الإيميل'; rCode.inputMode = 'numeric'; rCode.autocomplete = 'one-time-code'; rCode.maxLength = 10; rCode.hidden = true;
@@ -153,7 +153,7 @@ export function openAuth(reason) {
         rSend.disabled = true;
         try {
           const { error } = await resetRequest(em); if (error) throw error;
-          rMsg.className = 'msg ok'; rMsg.textContent = 'تم إرسال الكود. شوف الإيميل (ولو ملقتهوش بص في الرسائل المزعجة Spam).';
+          rMsg.className = 'msg ok'; rMsg.textContent = 'تم الإرسال. شوف الإيميل (وفولدر Spam). لو الرسالة فيها رابط اضغط عليه وهتفتحلك صفحة تغيير كلمة المرور، ولو فيها كود اكتبه هنا.';
           rCode.hidden = rPw.hidden = rPw2.hidden = rGo.hidden = false; rSend.textContent = 'إعادة إرسال الكود'; rInfo.textContent = 'اكتب الكود وكلمة المرور الجديدة.';
         } catch (er) { rMsg.textContent = /rate limit|seconds/i.test(er.message) ? 'استنى شوية وجرّب تاني (فيه حد لعدد الرسائل)' : 'تعذّر إرسال الكود: ' + (er.message || ''); } finally { rSend.disabled = false; }
       };
@@ -278,3 +278,24 @@ addEventListener('sb-offline', () => {
   b.textContent = 'تعذّر تحميل بيانات الموقع. الشبكة الحالية ممكن تكون بتحجب الاتصال بالخادم. جرّب من شبكة أو إنترنت تاني.';
   document.body.append(b);
 });
+
+
+// ---------- فتح رابط استرجاع كلمة المرور ----------
+function openRecovery() {
+  const M = makeModal('اختار كلمة مرور جديدة');
+  const f = el('div', 'auth-form'), a = el('input'), b = el('input'), msg = el('div', 'msg'), go = el('button', 'btn clay', 'حفظ كلمة المرور');
+  [a, b].forEach((i) => { i.type = 'password'; i.dir = 'ltr'; i.autocomplete = 'new-password'; });
+  a.placeholder = 'كلمة المرور الجديدة (6 حروف على الأقل)'; b.placeholder = 'أعد كتابتها';
+  f.append(a, b, msg, go); M.s.append(f); M.open();
+  go.onclick = async () => {
+    msg.className = 'msg'; msg.textContent = '';
+    if (a.value.length < 6) { msg.textContent = 'كلمة المرور لازم تكون 6 حروف على الأقل'; return; }
+    if (a.value !== b.value) { msg.textContent = 'كلمتا المرور غير متطابقتين'; return; }
+    go.disabled = true;
+    try { const r = await setPassword(a.value); if (r.error) throw r.error; toast('تم تغيير كلمة المرور ✓'); window.dispatchEvent(new Event('profile-changed')); M.close(); }
+    catch (er) { msg.textContent = 'تعذّر التغيير: ' + (er.message || ''); } finally { go.disabled = false; }
+  };
+}
+window.addEventListener('sb-recovery', () => setTimeout(openRecovery, 300));
+window.addEventListener('sb-recovery-failed', () => setTimeout(() => toast('الرابط انتهت صلاحيته. اطلب رابط جديد من «نسيت كلمة المرور»'), 500));
+if (window.__recoveryError) setTimeout(() => toast('الرابط انتهت صلاحيته. اطلب رابط جديد من «نسيت كلمة المرور»'), 800);
