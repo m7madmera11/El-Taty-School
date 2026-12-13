@@ -1,5 +1,5 @@
 import {
-  configured, getSettings, currentUser, myProfile, onAuth, signIn, signUp, signOut, updateMyProfile, uploadFile, removeFile
+  configured, getSettings, currentUser, myProfile, onAuth, signIn, signUp, signOut, updateMyProfile, resetRequest, verifyReset, setPassword, uploadFile, removeFile
 } from './db.js?v=1';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -117,7 +117,7 @@ const AUTH_ERR = {
 };
 const authMsg = (e) => AUTH_ERR[e.message] || (/at least 6/.test(e.message) ? 'كلمة المرور لازم تكون 6 حروف على الأقل' : /valid email|invalid format/i.test(e.message) ? 'الإيميل مكتوب غلط' : /rate limit/i.test(e.message) ? 'محاولات كتير، جرّب بعد شوية' : 'حصل خطأ: ' + (e.message || e));
 
-let authUI = null;
+let authUI = null, authUI_showReset = null;
 export function openAuth(reason) {
   if (!configured) { toast('الموقع لسه مش مربوط بقاعدة البيانات'); return Promise.resolve(null); }
   return new Promise((resolve) => {
@@ -131,12 +131,51 @@ export function openAuth(reason) {
       const lPw = el('label', '', 'كلمة المرور'), pw = el('input'); pw.type = 'password'; pw.dir = 'ltr'; pw.minLength = 6;
       const lAv = el('label', '', 'صورتك الشخصية (اختياري)'), av = el('input'); av.type = 'file'; av.accept = 'image/*';
       const msg = el('div', 'msg'), go = el('button', 'btn clay', 'دخول'); go.type = 'submit';
-      form.append(lName, name, lMail, mail, lPw, pw, lAv, av, msg, go);
+      const forgot = el('button', 'linkbtn', 'هل نسيت كلمة المرور؟'); forgot.type = 'button';
+      form.append(lName, name, lMail, mail, lPw, pw, lAv, av, msg, go, forgot);
       M.s.append(tabs, form);
+      // ---- استرجاع كلمة المرور بالكود
+      const rf = el('div', 'auth-form'); rf.hidden = true;
+      const rInfo = el('p', 'sub', 'اكتب الإيميل اللي سجلت بيه وهنبعتلك كود على الإيميل.');
+      const rMail = el('input'); rMail.type = 'email'; rMail.dir = 'ltr'; rMail.placeholder = 'الإيميل'; rMail.autocomplete = 'email';
+      const rSend = el('button', 'btn clay', 'إرسال الكود'); rSend.type = 'button';
+      const rCode = el('input'); rCode.dir = 'ltr'; rCode.placeholder = 'الكود اللي وصلك على الإيميل'; rCode.inputMode = 'numeric'; rCode.autocomplete = 'one-time-code'; rCode.maxLength = 10; rCode.hidden = true;
+      const rPw = el('input'); rPw.type = 'password'; rPw.dir = 'ltr'; rPw.placeholder = 'كلمة المرور الجديدة (6 حروف على الأقل)'; rPw.autocomplete = 'new-password'; rPw.hidden = true;
+      const rPw2 = el('input'); rPw2.type = 'password'; rPw2.dir = 'ltr'; rPw2.placeholder = 'أعد كتابة كلمة المرور الجديدة'; rPw2.autocomplete = 'new-password'; rPw2.hidden = true;
+      const rGo = el('button', 'btn clay', 'تغيير كلمة المرور'); rGo.type = 'button'; rGo.hidden = true;
+      const rMsg = el('div', 'msg'), rBack = el('button', 'linkbtn', '‹ الرجوع لتسجيل الدخول'); rBack.type = 'button';
+      rf.append(rInfo, rMail, rSend, rCode, rPw, rPw2, rGo, rMsg, rBack); M.s.append(rf);
+      const showReset = (on) => { rf.hidden = !on; form.hidden = on; tabs.hidden = on; if (on) { rMsg.textContent = ''; rMail.value = authUI.mail.value; rCode.hidden = rPw.hidden = rPw2.hidden = rGo.hidden = true; rSend.textContent = 'إرسال الكود'; M.h.textContent = 'استرجاع كلمة المرور'; } };
+      forgot.onclick = () => showReset(true); rBack.onclick = () => { showReset(false); M.h.textContent = 'سجّل دخولك للمتابعة'; };
+      rSend.onclick = async () => {
+        const em = rMail.value.trim(); rMsg.className = 'msg'; rMsg.textContent = '';
+        if (!em) { rMsg.textContent = 'اكتب الإيميل'; return; }
+        rSend.disabled = true;
+        try {
+          const { error } = await resetRequest(em); if (error) throw error;
+          rMsg.className = 'msg ok'; rMsg.textContent = 'تم إرسال الكود. شوف الإيميل (ولو ملقتهوش بص في الرسائل المزعجة Spam).';
+          rCode.hidden = rPw.hidden = rPw2.hidden = rGo.hidden = false; rSend.textContent = 'إعادة إرسال الكود'; rInfo.textContent = 'اكتب الكود وكلمة المرور الجديدة.';
+        } catch (er) { rMsg.textContent = /rate limit|seconds/i.test(er.message) ? 'استنى شوية وجرّب تاني (فيه حد لعدد الرسائل)' : 'تعذّر إرسال الكود: ' + (er.message || ''); } finally { rSend.disabled = false; }
+      };
+      rGo.onclick = async () => {
+        rMsg.className = 'msg'; rMsg.textContent = '';
+        const code = rCode.value.trim(), p1 = rPw.value, p2 = rPw2.value;
+        if (!code) { rMsg.textContent = 'اكتب الكود'; return; }
+        if (p1.length < 6) { rMsg.textContent = 'كلمة المرور لازم تكون 6 حروف على الأقل'; return; }
+        if (p1 !== p2) { rMsg.textContent = 'كلمتا المرور غير متطابقتين'; return; }
+        rGo.disabled = true;
+        try {
+          const v = await verifyReset(rMail.value.trim(), code); if (v.error) throw new Error(/expired|invalid/i.test(v.error.message) ? 'bad-code' : v.error.message);
+          const s = await setPassword(p1); if (s.error) throw s.error;
+          toast('تم تغيير كلمة المرور ✓'); window.dispatchEvent(new Event('profile-changed'));
+          const d = authUI.done; authUI.done = null; M.close(); showReset(false); if (d) d(v.data.user);
+        } catch (er) { rMsg.textContent = er.message === 'bad-code' ? 'الكود غلط أو انتهت صلاحيته' : 'تعذّر التغيير: ' + (er.message || ''); } finally { rGo.disabled = false; }
+      };
+      authUI_showReset = showReset;
       authUI = { M, tIn, tUp, name, mail, pw, av, msg, go, lName, lAv, mode: 'in', done: null };
       const setMode = (m) => {
         authUI.mode = m; tIn.classList.toggle('on', m === 'in'); tUp.classList.toggle('on', m === 'up');
-        [lName, name, lAv, av].forEach((x) => (x.hidden = m === 'in')); go.textContent = m === 'in' ? 'دخول' : 'إنشاء الحساب'; msg.textContent = '';
+        [lName, name, lAv, av].forEach((x) => (x.hidden = m === 'in')); forgot.hidden = m !== 'in'; go.textContent = m === 'in' ? 'دخول' : 'إنشاء الحساب'; msg.textContent = '';
         pw.autocomplete = m === 'in' ? 'current-password' : 'new-password';
       };
       authUI.setMode = setMode; tIn.type = tUp.type = 'button';
@@ -164,7 +203,7 @@ export function openAuth(reason) {
     }
     authUI.M.h.textContent = reason || 'سجّل دخولك للمتابعة';
     authUI.msg.textContent = ''; authUI.pw.value = '';
-    authUI.setMode('in'); authUI.done = resolve; authUI.M.open();
+    authUI.setMode('in'); if (authUI_showReset) authUI_showReset(false); authUI.done = resolve; authUI.M.open();
   });
 }
 export async function requireLogin(reason) {
@@ -181,7 +220,18 @@ async function openProfile() {
     const wrap = el('div', 'auth-form'), pic = el('div'), lName = el('label', '', 'الاسم'), name = el('input'); name.maxLength = 60;
     const lAv = el('label', '', 'تغيير الصورة الشخصية'), av = el('input'); av.type = 'file'; av.accept = 'image/*';
     const msg = el('div', 'msg'), save = el('button', 'btn clay', 'حفظ'), out = el('button', 'btn glass-btn', 'تسجيل الخروج');
-    wrap.append(pic, lName, name, lAv, av, msg, save, out); M.s.append(wrap);
+    wrap.append(pic, lName, name, lAv, av, msg, save);
+    const pw = el('details', 'pwbox'), pws = el('summary', '', 'تغيير كلمة المرور'), np1 = el('input'), np2 = el('input'), pmsg = el('div', 'msg'), pgo = el('button', 'btn glass-btn', 'حفظ كلمة المرور الجديدة');
+    [np1, np2].forEach((i) => { i.type = 'password'; i.dir = 'ltr'; i.autocomplete = 'new-password'; }); np1.placeholder = 'كلمة المرور الجديدة (6 حروف على الأقل)'; np2.placeholder = 'أعد كتابتها';
+    pw.append(pws, np1, np2, pmsg, pgo); wrap.append(pw, out); M.s.append(wrap);
+    pgo.onclick = async () => {
+      pmsg.className = 'msg'; pmsg.textContent = '';
+      if (np1.value.length < 6) { pmsg.textContent = 'كلمة المرور لازم تكون 6 حروف على الأقل'; return; }
+      if (np1.value !== np2.value) { pmsg.textContent = 'كلمتا المرور غير متطابقتين'; return; }
+      pgo.disabled = true;
+      try { const r = await setPassword(np1.value); if (r.error) throw r.error; np1.value = np2.value = ''; pmsg.className = 'msg ok'; pmsg.textContent = 'تم تغيير كلمة المرور ✓'; }
+      catch (er) { pmsg.textContent = /same|different/i.test(er.message || '') ? 'اختار كلمة مرور مختلفة عن الحالية' : 'تعذّر التغيير: ' + (er.message || ''); } finally { pgo.disabled = false; }
+    };
     profUI = { M, pic, name, av, msg };
     save.onclick = async () => {
       msg.className = 'msg'; msg.textContent = ''; save.disabled = true;
@@ -219,3 +269,12 @@ export function openLightbox(items, start = 0) {
   }
   lb.items = items; lb.show(start); lb.root.classList.add('on'); document.body.style.overflow = 'hidden';
 }
+
+// لو الاتصال بقاعدة البيانات اتحجب (شبكة مدرسة مثلاً) نبّه الزائر بدل ما الصفحة تفضل فاضية
+addEventListener('sb-offline', () => {
+  if (document.getElementById('offlineBar')) return;
+  const b = document.createElement('div'); b.id = 'offlineBar';
+  b.style.cssText = 'position:fixed;inset:auto 12px 12px 12px;z-index:9999;background:#7a2e1a;color:#fff;padding:12px 14px;border-radius:14px;font:600 14px/1.6 Tajawal,sans-serif;text-align:center;box-shadow:0 8px 30px #0006';
+  b.textContent = 'تعذّر تحميل بيانات الموقع. الشبكة الحالية ممكن تكون بتحجب الاتصال بالخادم. جرّب من شبكة أو إنترنت تاني.';
+  document.body.append(b);
+});

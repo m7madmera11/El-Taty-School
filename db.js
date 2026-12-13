@@ -1,9 +1,9 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { createClient } from './sbclient.js?v=1';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=1';
 import { normalizeSettings } from './defaults.js?v=1';
 
 export const configured = !!SUPABASE_URL && !/PASTE/.test(SUPABASE_URL) && !/PASTE/.test(SUPABASE_ANON_KEY);
-export const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } }) : null;
+export const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
 // ---------- قراءة وكتابة
 export async function list(table, f = (q) => q) {
@@ -65,6 +65,9 @@ export function onAuth(cb) {
 export const signIn = (email, password) => sb.auth.signInWithPassword({ email, password });
 export const signUp = (email, password, name) => sb.auth.signUp({ email, password, options: { data: { name } } });
 export const signOut = () => sb.auth.signOut();
+export const resetRequest = (email) => sb.auth.resetPasswordForEmail(email);
+export const verifyReset = (email, token) => sb.auth.verifyOtp({ email, token, type: 'recovery' });
+export const setPassword = (password) => sb.auth.updateUser({ password });
 export async function updateMyProfile(patch) {
   const u = await currentUser();
   if (!u) throw new Error('غير مسجل');

@@ -176,6 +176,7 @@ async function toggleComments(P, forceOpen) {
     R.box.textContent = 'جاري التحميل...';
     P.comments = await list('comments', (q) => q.eq('post_id', P.post.id).order('created_at'));
     P.profiles = await profilesMap(P.comments.map((c) => c.user_id));
+    P.creact = P.comments.length ? await list('comment_reactions', (q) => q.in('comment_id', P.comments.map((c) => c.id))) : [];
   }
   paintComments(P);
 }
@@ -191,6 +192,7 @@ function paintComments(P) {
     const col = el('div'); col.style.minWidth = 0; col.append(bub);
     const tools = el('div', 'cm-tools'); tools.append(el('span', '', fmtTime(c.created_at)));
     const own = me && me.id === c.user_id;
+    tools.append(commentReact(P, c));
     const rep = el('button', '', 'رد'); rep.onclick = () => replyForm(P, c.parent_id || c.id, w, pr.name); tools.append(rep);
     if (own) { const ed = el('button', '', 'تعديل'); ed.onclick = () => editComment(P, c, bub); tools.append(ed); }
     if (own || isEditor()) { const de = el('button', '', 'حذف'); de.onclick = () => delComment(P, c); tools.append(de); }
@@ -255,4 +257,40 @@ async function report(c) {
   const reason = prompt('سبب الإبلاغ؟ (اختياري)', ''); if (reason === null) return;
   try { await insert('reports', { comment_id: c.id, user_id: u.id, reason: reason.slice(0, 300) }); toast('وصلنا بلاغك، شكراً'); }
   catch (e) { toast(/duplicate|unique/i.test(e.message || '') ? 'أنت بلّغت عن التعليق ده قبل كده' : 'تعذّر إرسال البلاغ'); }
+}
+
+// ---------- تفاعلات التعليقات ----------
+function commentReact(P, c) {
+  const list_ = (P.creact || []).filter((r) => r.comment_id === c.id);
+  const mine = me ? list_.find((r) => r.user_id === me.id) : null;
+  const wrap = el('span', 'cm-react'), picker = el('div', 'picker glass'), btn = el('button', mine ? 'mine' : '', mine ? RXMAP[mine.type].e + ' ' + RXMAP[mine.type].l : 'أعجبني');
+  RX.forEach(([k, e, l]) => { const o = el('button', '', e); o.title = l; o.onclick = (ev) => { ev.stopPropagation(); picker.classList.remove('on'); setCReact(P, c, mine && mine.type === k ? null : k); }; picker.append(o); });
+  let lp = null, long = false, hov = null;
+  btn.onclick = () => { if (long) { long = false; return; } setCReact(P, c, mine ? null : 'like'); };
+  btn.addEventListener('touchstart', () => { long = false; lp = setTimeout(() => { long = true; picker.classList.add('on'); }, 420); }, { passive: true });
+  ['touchend', 'touchmove', 'touchcancel'].forEach((ev) => btn.addEventListener(ev, () => clearTimeout(lp), { passive: true }));
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  wrap.addEventListener('mouseenter', () => { if (matchMedia('(hover:hover)').matches) hov = setTimeout(() => picker.classList.add('on'), 350); });
+  wrap.addEventListener('mouseleave', () => { clearTimeout(hov); picker.classList.remove('on'); });
+  wrap.append(picker, btn);
+  if (list_.length) {
+    const cnt = {}; list_.forEach((r) => (cnt[r.type] = (cnt[r.type] || 0) + 1));
+    const top = RX.filter(([k]) => cnt[k]).sort((a, b) => cnt[b[0]] - cnt[a[0]]).slice(0, 3).map(([, e]) => e).join('');
+    const badge = el('span', 'cm-count', top + ' ' + list_.length); badge.title = RX.filter(([k]) => cnt[k]).map(([k, e]) => e + ' ' + cnt[k]).join('  ·  '); wrap.append(badge);
+  }
+  return wrap;
+}
+
+async function setCReact(P, c, type) {
+  const u = await requireLogin('سجّل دخولك عشان تتفاعل مع التعليق');
+  if (!u) return;
+  if (!me || me.id !== u.id) await loadMe();
+  const before = (P.creact || []).slice();
+  P.creact = (P.creact || []).filter((r) => !(r.comment_id === c.id && r.user_id === u.id));
+  if (type) P.creact.push({ comment_id: c.id, user_id: u.id, type });
+  paintComments(P);
+  try {
+    if (type) { const { error } = await sb.from('comment_reactions').upsert({ comment_id: c.id, user_id: u.id, type }, { onConflict: 'comment_id,user_id' }); if (error) throw error; }
+    else { const { error } = await sb.from('comment_reactions').delete().eq('comment_id', c.id).eq('user_id', u.id); if (error) throw error; }
+  } catch (e) { P.creact = before; paintComments(P); toast(me && me.banned ? 'حسابك محظور من التفاعل' : 'تعذّر حفظ التفاعل (هل شغّلت update-2.sql؟)'); }
 }

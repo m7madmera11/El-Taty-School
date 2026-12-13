@@ -331,3 +331,19 @@ footer b { color: var(--ink); font-weight: 600; }
 .reveal.in { opacity: 1; transform: none; }
 .notice { margin: 24px auto; max-width: 640px; padding: 18px 22px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } html { scroll-behavior: auto; } }
+
+/* عن المدرسة: نص حر بدون مربع */
+.about-text { font-size: 1.08rem; line-height: 2; white-space: pre-line; }
+.about-text .founded { margin-top: 10px; font-weight: 700; color: var(--clay-2); }
+.about .photo { background: none; border: 0; box-shadow: none; border-radius: 18px; }
+
+.linkbtn { background: none; border: 0; color: var(--clay-2); font-weight: 700; font-family: 'Cairo', sans-serif; padding: 6px 0; text-align: start; cursor: pointer; }
+.pwbox { border: 1px solid var(--glass-line); border-radius: 16px; padding: 10px 14px; background: var(--glass); display: grid; gap: 10px; }
+.pwbox summary { font-weight: 700; cursor: pointer; }
+.pwbox input { width: 100%; }
+.cm-react { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.cm-react .picker { position: absolute; bottom: 130%; inset-inline-start: 0; display: none; padding: 4px 6px; gap: 2px; border-radius: 999px; z-index: 5; white-space: nowrap; }
+.cm-react .picker.on { display: flex; }
+.cm-react .picker button { font-size: 22px; background: none; border: 0; padding: 2px 4px; }
+.cm-react .mine { color: var(--clay-2); font-weight: 800; }
+.cm-count { font-size: 12px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 999px; padding: 1px 8px; }

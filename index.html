@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10343a">
 <title>مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية</title>
+<meta name="description" content="مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية - إدارة أشمون التعليمية، سبك الأحد، المنوفية. أخبار المدرسة، الإدارة، المعلمون، لوحة الشرف، المعرض ومعرض أعمال الطلاب.">
+<link rel="canonical" href="https://m7madmera11.github.io/El-Taty-School/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية">
+<meta property="og:description" content="مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية - إدارة أشمون التعليمية، سبك الأحد، المنوفية. أخبار المدرسة، الإدارة، المعلمون، لوحة الشرف، المعرض ومعرض أعمال الطلاب.">
+<meta property="og:url" content="https://m7madmera11.github.io/El-Taty-School/">
+<meta property="og:image" content="https://m7madmera11.github.io/El-Taty-School/logo.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"HighSchool","name":"مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية","url":"https://m7madmera11.github.io/El-Taty-School/","logo":"https://m7madmera11.github.io/El-Taty-School/logo.png","address":{"@type":"PostalAddress","addressLocality":"سبك الأحد، أشمون","addressRegion":"المنوفية","addressCountry":"EG"}}</script>
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,8 +45,29 @@
   <div class="tiles" id="tiles"></div>
 </div></section>
 
+<section id="about"><div class="wrap">
+  <div class="head"><h2>عن المدرسة</h2></div>
+  <div class="about">
+    <div class="about-text"><p id="about1"></p><p id="about2"></p><p class="founded" id="founded" hidden></p></div>
+    <div class="photo" id="aboutPhoto" hidden><img alt="من داخل المدرسة"></div>
+  </div>
+</div></section>
+
+<section id="management"><div class="wrap">
+  <div class="head"><h2>إدارة المدرسة</h2></div>
+  <div id="principal"></div>
+  <div class="grid" id="staffList" style="margin-top:16px"></div>
+</div></section>
+
+<section id="former"><div class="wrap">
+  <div class="glass pad" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+    <div><h2>المديرون السابقون</h2><p style="color:var(--muted)">تعرّف على من تولّوا إدارة المدرسة عبر السنين.</p></div>
+    <a class="btn clay" href="former.html">عرض المديرين السابقين</a>
+  </div>
+</div></section>
+
 <section id="latest"><div class="wrap">
-  <div class="row-head"><div class="head"><h2>أحدث المنشورات</h2><p>آخر ما نشرته المدرسة</p></div><a class="btn glass-btn" href="posts.html">كل المنشورات</a></div>
+  <div class="row-head"><div class="head"><h2>المنشورات</h2><p>آخر ما نشرته المدرسة</p></div><a class="btn glass-btn" href="posts.html">كل المنشورات</a></div>
   <div class="grid" id="latestPosts"></div>
 </div></section>
 
@@ -46,28 +76,20 @@
   <div class="grid" id="newsList"></div>
 </div></section>
 
-<section id="about"><div class="wrap">
-  <div class="head"><h2>عن المدرسة</h2></div>
-  <div class="about">
-    <div class="glass pad"><p id="about1"></p><p id="about2"></p><p class="founded" id="founded" hidden></p></div>
-    <div class="photo glass" id="aboutPhoto" hidden><img alt="من داخل المدرسة"></div>
-  </div>
+<section id="gallery"><div class="wrap">
+  <div class="row-head"><div class="head"><h2>معرض المدرسة</h2><p>ألبومات وصور من حياة مدرستنا</p></div><a class="btn glass-btn" href="gallery.html">كل الألبومات</a></div>
+  <div class="albums" id="galAlbums"></div>
 </div></section>
 
-<section id="management"><div class="wrap">
-  <div class="head"><h2>إدارة المدرسة</h2></div>
-  <div id="principal"></div>
-  <div class="grid" id="staffList" style="margin-top:16px"></div>
-  <div class="glass pad" style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
-    <div><h3>المديرون السابقون</h3><p style="color:var(--muted)">تعرّف على من تولّوا إدارة المدرسة عبر السنين.</p></div>
-    <a class="btn clay" href="former.html">عرض المديرين السابقين</a>
-  </div>
+<section id="library"><div class="wrap">
+  <div class="head"><h2>مكتبة المدرسة</h2></div>
+  <p class="libtext" id="libText" hidden></p>
+  <div class="albums" id="libAlbums"></div>
 </div></section>
 
-<section id="subjects"><div class="wrap">
-  <div class="head"><h2>المواد الدراسية والمعلمون</h2><p>اضغط على المادة لتعرف معلميها وملفاتهم</p></div>
-  <div class="grid" id="subjectList"></div>
-  <div style="text-align:center;margin-top:26px" id="portal" hidden><a class="btn dark" id="portalLink" target="_blank" rel="noopener">الدخول لبوابة التعليم الإلكتروني</a></div>
+<section id="works"><div class="wrap">
+  <div class="row-head"><div class="head"><h2>أعمال الطلاب</h2><p>إبداعات طلاب المدرسة</p></div><a class="btn glass-btn" href="works.html">كل الأعمال</a></div>
+  <div class="albums" id="worksList"></div>
 </div></section>
 
 <section id="honor"><div class="wrap">
@@ -77,10 +99,10 @@
   </div>
 </div></section>
 
-<section id="library"><div class="wrap">
-  <div class="head"><h2>مكتبة المدرسة</h2></div>
-  <p class="libtext" id="libText" hidden></p>
-  <div class="albums" id="libAlbums"></div>
+<section id="subjects"><div class="wrap">
+  <div class="head"><h2>المواد الدراسية والمعلمون</h2><p>اضغط على المادة لتعرف معلميها وملفاتهم</p></div>
+  <div class="grid" id="subjectList"></div>
+  <div style="text-align:center;margin-top:26px" id="portal" hidden><a class="btn dark" id="portalLink" target="_blank" rel="noopener">الدخول لبوابة التعليم الإلكتروني</a></div>
 </div></section>
 
 <section id="contact" class="contact-band"><div class="wrap">

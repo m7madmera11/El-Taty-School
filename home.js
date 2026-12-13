@@ -114,6 +114,25 @@ const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا'
   // ---- المكتبة
   $('#libText').hidden = !S.libraryText; $('#libText').textContent = S.libraryText;
   const la = $('#libAlbums');
+  const [galAl, works] = await Promise.all([list('albums', (q) => q.eq('kind', 'gallery').order('sort').limit(6)), list('works', (q) => q.order('sort').limit(6))]);
+  const galPh = galAl.length ? await list('album_photos', (q) => q.in('album_id', galAl.map((a) => a.id)).order('sort')) : [];
+  const ga = $('#galAlbums');
+  if (!galAl.length) ga.append(el('div', 'empty glass', 'سيتم إضافة صور المعرض قريباً'));
+  galAl.forEach((al) => {
+    const ph = galPh.filter((p) => p.album_id === al.id), cv = al.cover_url || (ph[0] && ph[0].url);
+    const a = el('a', 'album glass reveal'); a.href = 'gallery.html?a=' + al.id;
+    const cover = el('div', 'cover'); if (cv) { const i = el('img'); i.src = cv; i.alt = ''; i.loading = 'lazy'; cover.append(i); } else cover.textContent = '🖼';
+    const info = el('div', 'info'); info.append(el('h3', '', al.title || 'ألبوم'), el('small', '', ph.length + ' صورة'));
+    a.append(cover, info); ga.append(a);
+  });
+  const wl = $('#worksList');
+  if (!works.length) wl.append(el('div', 'empty glass', 'سيتم عرض أعمال الطلاب قريباً'));
+  works.forEach((w) => {
+    const a = el('a', 'album glass reveal'); a.href = 'works.html';
+    const cover = el('div', 'cover'); if (w.image_url) { const i = el('img'); i.src = w.image_url; i.alt = w.title || ''; i.loading = 'lazy'; cover.append(i); } else cover.textContent = '🎨';
+    const info = el('div', 'info'); info.append(el('h3', '', w.title || 'عمل'), el('small', '', [w.student_name, w.grade].filter(Boolean).join(' - ')));
+    a.append(cover, info); wl.append(a);
+  });
   if (!albums.length) la.append(el('div', 'empty glass', 'سيتم إضافة صور المكتبة قريباً'));
   const lphotos = albums.length ? await list('album_photos', (q) => q.in('album_id', albums.map((a) => a.id)).order('sort')) : [];
   albums.forEach((al) => {
