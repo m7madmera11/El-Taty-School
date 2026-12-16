@@ -40,7 +40,7 @@ export async function mountChrome(active) {
   const settings = await getSettings();
   const wrap = el('div', 'nav-wrap'), nav = el('nav', 'nav glass');
   const brand = el('a', 'brand'); brand.href = 'index.html';
-  const logo = el('img'); logo.src = 'mark.png'; logo.alt = 'شعار المدرسة';
+  const logo = el('img'); logo.src = 'logo.png'; logo.alt = 'شعار المدرسة';
   brand.append(logo, el('span', '', settings.school.name));
   const links = el('div', 'links');
   NAV.forEach(([h, t]) => { const a = el('a', h === active ? 'on' : '', t); a.href = h; links.append(a); });
