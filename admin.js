@@ -174,7 +174,8 @@ const SECTIONS = [
   { id: 'works', title: 'أعمال الطلاب', run: (b) => crud(b, { title: 'معرض أعمال الطلاب', table: 'works', sortNew: true, fields: [T('title', 'عنوان العمل'), T('student_name', 'اسم الطالب'), T('grade', 'الصف'), IMG('image_url', 'صورة العمل', 'works'), A('description', 'وصف'), SORT] }) },
   { id: 'news', title: 'الأخبار', run: (b) => crud(b, { title: 'أخبار وإنجازات المدرسة', table: 'news', order: 'date', fields: [T('title', 'العنوان'), A('body', 'التفاصيل'), { key: 'date', label: 'التاريخ', type: 'date' }] }) },
   { id: 'reports', title: 'البلاغات', run: renderReports },
-  { id: 'users', title: 'المستخدمون', admin: true, run: renderUsers }
+  { id: 'users', title: 'المستخدمون', admin: true, run: renderUsers },
+  { id: 'backup', title: 'نسخة احتياطية', admin: true, run: renderBackup }
 ];
 
 function albumCfg(kind, title) {
@@ -306,6 +307,34 @@ async function renderUsers(box) {
     save.onclick = async () => { try { await update('profiles', u.id, { role: role.get(), banned: ban.get() }); u.role = role.get(); u.banned = ban.get(); s.textContent = (u.name || '(بدون اسم)') + (u.banned ? ' 🚫' : '') + ' — ' + ({ admin: 'مدير', editor: 'محرر', user: 'مستخدم' }[u.role]); toast('تم الحفظ ✓'); } catch (e) { showErr(e); } };
     d.append(body); box.append(d);
   });
+}
+
+// ----- نسخة احتياطية (للمدير)
+const BACKUP_TABLES = ['settings', 'profiles', 'management', 'subjects', 'teachers', 'teacher_files', 'talents', 'honor_students', 'albums', 'album_photos', 'works', 'news', 'events', 'faq', 'posts', 'post_media', 'reactions', 'comments', 'comment_reactions', 'reports', 'contact_messages'];
+async function readAll(t) {
+  const out = []; let from = 0;
+  for (;;) {
+    const { data, error } = await sb.from(t).select('*').range(from, from + 999);
+    if (error) throw new Error(t + ': ' + error.message);
+    out.push(...(data || [])); if (!data || data.length < 1000) break; from += 1000;
+  }
+  return out;
+}
+async function renderBackup(box) {
+  const head = el('div', 'a-head'); head.append(el('h2', '', 'نسخة احتياطية')); box.append(head);
+  box.append(el('p', 'hint', 'بتنزّل كل البيانات (المنشورات والتعليقات والتفاعلات والمعلمين والإدارة والأخبار والحسابات وغيرها) في ملف JSON واحد. الصور والفيديوهات نفسها بتفضل في Supabase Storage، والملف فيه روابطها. احتفظ بالملف في مكان آمن (جوجل درايف مثلًا).'));
+  const card = el('div', 'glass pad'), btn = el('button', 'btn clay', 'تنزيل نسخة احتياطية الآن'), st = el('div', 'hint'); st.style.marginTop = '10px';
+  card.append(btn, st); box.append(card);
+  btn.onclick = async () => {
+    btn.disabled = true; const data = { _meta: { app: 'el-tanty-school', created_at: new Date().toISOString(), tables: BACKUP_TABLES } }; let total = 0;
+    try {
+      for (const t of BACKUP_TABLES) { st.textContent = 'جاري قراءة ' + t + '...'; data[t] = await readAll(t); total += data[t].length; }
+      const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'tanty-backup-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      st.textContent = 'تم تنزيل النسخة (' + total + ' سجل) ✓'; toast('تم تنزيل النسخة الاحتياطية');
+    } catch (e) { st.textContent = ''; showErr(e); } finally { btn.disabled = false; }
+  };
 }
 
 boot();
