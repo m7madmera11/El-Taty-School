@@ -6,7 +6,8 @@ const RX = [['like', '👍', 'أعجبني'], ['love', '❤️', 'أحببته']
 const RXMAP = Object.fromEntries(RX.map(([k, e, l]) => [k, { e, l }]));
 const https = (u) => /^https:\/\//i.test(u || '');
 
-let S, me = null, offset = 0, schoolName = '';
+let loadTok = 0;
+let S, me = null, offset = 0, schoolName = '', term = '';
 const POSTS = {};          // id -> {post, media, reactions, comments (null=لسه ما اتحملتش), ccount, author, refs}
 const isEditor = () => !!me && (me.role === 'admin' || me.role === 'editor') && !me.banned;
 
@@ -23,16 +24,30 @@ async function loadMe() { me = await myProfile(); }
   }
   if (wanted && POSTS[wanted]) setTimeout(() => POSTS[wanted].refs.root.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
   $('#more').onclick = loadPage;
+  const qi = $('#q'); let tm = null;
+  const run = () => {
+    const v = qi.value.trim().replace(/[,()*%\\"']/g, ' ').replace(/\s+/g, ' ').trim();
+    if (v === term) return;
+    term = v; offset = 0; $('#feed').textContent = ''; $('#more').hidden = true; $('#clearQ').hidden = !term;
+    Object.keys(POSTS).forEach((k) => delete POSTS[k]); loadPage();
+  };
+  qi.oninput = () => { clearTimeout(tm); tm = setTimeout(run, 350); };
+  qi.form.onsubmit = (e) => { e.preventDefault(); clearTimeout(tm); run(); };
+  $('#clearQ').onclick = () => { qi.value = ''; run(); qi.focus(); };
   onAuth(async () => { await loadMe(); Object.values(POSTS).forEach((P) => { paintReactions(P); if (P.comments) paintComments(P); }); });
   observeReveal();
 })();
 
 async function loadPage() {
-  const rows = await list('posts', (q) => q.order('pinned', { ascending: false }).order('created_at', { ascending: false }).range(offset, offset + PAGE - 1));
+  const my = ++loadTok, t = term;
+  const rows = await list('posts', (q) => { if (t) q = q.or(['title', 'topic', 'body'].map((c) => c + '.ilike.*' + t + '*').join(',')); return q.order('pinned', { ascending: false }).order('created_at', { ascending: false }).range(offset, offset + PAGE - 1); });
+  if (my !== loadTok) return;
+  const first = offset === 0;
   offset += rows.length;
   const nodes = await buildPosts(rows);
+  if (my !== loadTok) return;
   const feed = $('#feed');
-  if (!rows.length && offset === 0) feed.append(el('div', 'empty glass', 'لا توجد منشورات بعد'));
+  if (!rows.length && first) feed.append(el('div', 'empty glass', t ? 'لا توجد منشورات مطابقة لبحثك' : 'لا توجد منشورات بعد'));
   nodes.forEach((n) => feed.append(n));
   $('#more').hidden = rows.length < PAGE;
   observeReveal(feed);

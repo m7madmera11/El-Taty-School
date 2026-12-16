@@ -33,7 +33,7 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
 // ---------- الهيدر والفوتر ----------
 const NAV = [
   ['index.html', 'الرئيسية'], ['posts.html', 'المنشورات'], ['honor.html', 'لوحة شرف المدرسة'],
-  ['gallery.html', 'المعرض'], ['works.html', 'معرض أعمال الطلاب'], ['index.html#contact', 'تواصل معنا']
+  ['gallery.html', 'المعرض'], ['index.html#library', 'المكتبة'], ['works.html', 'معرض أعمال الطلاب'], ['index.html#contact', 'تواصل معنا']
 ];
 
 export async function mountChrome(active) {

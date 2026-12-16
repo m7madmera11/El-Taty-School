@@ -51,6 +51,7 @@ export function createClient(url, anon) {
     upsert(row, o = {}) { this.m = 'POST'; this.body = row; this.prefer.push('resolution=merge-duplicates'); if (o.onConflict) this.p.set('on_conflict', o.onConflict); return this; }
     eq(k, v) { this.p.append(k, 'eq.' + v); return this; }
     neq(k, v) { this.p.append(k, 'neq.' + v); return this; }
+    or(expr) { this.p.append('or', '(' + expr + ')'); return this; }
     is(k, v) { this.p.append(k, 'is.' + v); return this; }
     in(k, a) { this.p.append(k, 'in.(' + a.map((x) => '"' + String(x).replace(/"/g, '\\"') + '"').join(',') + ')'); return this; }
     order(k, o = {}) { this.ord.push(k + '.' + (o.ascending === false ? 'desc' : 'asc')); return this; }
