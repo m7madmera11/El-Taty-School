@@ -1,5 +1,5 @@
 import {
-  configured, getSettings, currentUser, myProfile, onAuth, signIn, signUp, signOut, updateMyProfile, resetRequest, verifyReset, setPassword, uploadFile, removeFile
+  configured, list, getSettings, currentUser, myProfile, onAuth, signIn, signUp, signOut, updateMyProfile, resetRequest, verifyReset, setPassword, uploadFile, removeFile
 } from './db.js?v=1';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -33,7 +33,7 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
 // ---------- الهيدر والفوتر ----------
 const NAV = [
   ['index.html', 'الرئيسية'], ['posts.html', 'المنشورات'], ['honor.html', 'لوحة شرف المدرسة'],
-  ['gallery.html', 'المعرض'], ['index.html#library', 'المكتبة'], ['works.html', 'معرض أعمال الطلاب'], ['index.html#contact', 'تواصل معنا']
+  ['gallery.html', 'المعرض'], ['index.html#library', 'المكتبة'], ['schedule.html', 'الجداول والتقويم'], ['works.html', 'معرض أعمال الطلاب'], ['index.html#contact', 'تواصل معنا']
 ];
 
 export async function mountChrome(active) {
@@ -78,9 +78,13 @@ export async function mountChrome(active) {
 
   const f = el('footer'), w = el('div', 'wrap');
   const p1 = el('p'); p1.append('© ' + new Date().getFullYear() + ' ', Object.assign(el('b'), { textContent: settings.school.name }), '. جميع الحقوق محفوظة.');
-  w.append(p1);
+  const fl = el('p', 'foot-links');
+  [['schedule.html', 'الجداول والتقويم'], ['faq.html', 'أسئلة شائعة'], ['index.html#contact', 'تواصل معنا / شكاوى واقتراحات']].forEach(([h, t], i) => { if (i) fl.append(' · '); const a = el('a', '', t); a.href = h; fl.append(a); });
+  w.append(fl, p1);
   if (settings.designers.length) w.append(el('p', '', 'تصميم وتطوير: ' + settings.designers.join(' ، ')));
   f.append(w); document.body.append(f);
+
+  showAnnouncements();
 
   const up = el('button', 'up', '↑'); up.setAttribute('aria-label', 'للأعلى'); document.body.append(up);
   addEventListener('scroll', () => up.classList.toggle('on', scrollY > 500), { passive: true });
@@ -254,6 +258,26 @@ async function openProfile() {
   profUI.name.value = p.name || ''; profUI.oldAvatar = p.avatar_url; profUI.msg.textContent = '';
   profUI.pic.textContent = ''; profUI.pic.append(avatarEl(p.name, p.avatar_url, 'lg'));
   profUI.M.open();
+}
+
+// ---------- شريط الإعلان العاجل ----------
+async function showAnnouncements() {
+  try {
+    if (!configured || document.getElementById('annBar')) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const rows = (await list('announcements', (q) => q.eq('active', true).order('created_at', { ascending: false }))).filter((r) => r.text && (!r.ends_on || r.ends_on >= today));
+    if (!rows.length) return;
+    const key = 'ann-' + rows.map((r) => r.id).join(',');
+    try { if (sessionStorage.getItem(key)) return; } catch {}
+    const bar = el('div', 'ann-bar'); bar.id = 'annBar'; bar.setAttribute('role', 'status');
+    const icon = el('span', 'ann-ic', '📢'), txt = el('a', 'ann-txt'), x = el('button', 'ann-x', '✕'); x.setAttribute('aria-label', 'إغلاق');
+    let i = 0;
+    const paint = () => { const r = rows[i % rows.length]; txt.textContent = r.text; if (/^https?:\/\//i.test(r.link || '')) { txt.href = r.link; txt.target = '_blank'; txt.rel = 'noopener'; } else txt.removeAttribute('href'); };
+    paint();
+    if (rows.length > 1) setInterval(() => { i++; txt.classList.add('out'); setTimeout(() => { paint(); txt.classList.remove('out'); }, 250); }, 6000);
+    x.onclick = () => { bar.remove(); try { sessionStorage.setItem(key, '1'); } catch {} };
+    bar.append(icon, txt, x); document.body.prepend(bar);
+  } catch (e) { /* الإعلان مش أساسي */ }
 }
 
 // ---------- معرض الصور (تكبير وتنقل) ----------

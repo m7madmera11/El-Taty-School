@@ -1,4 +1,4 @@
-import { list, profilesMap } from './db.js?v=1';
+import { list, profilesMap, sb } from './db.js?v=1';
 import { $, el, mountChrome, makeModal, avatarEl, fmtDate, COLORS, observeReveal } from './ui.js?v=1';
 
 const ICONS = ['ع', 'E', 'F', '⚗', 'ت', '∑', '‹›', 'ف'];
@@ -38,7 +38,7 @@ const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا'
 
   // ---- اختصارات
   const tiles = $('#tiles');
-  [['📰', 'المنشورات', 'posts.html'], ['🏅', 'لوحة الشرف', 'honor.html'], ['🖼', 'المعرض', 'gallery.html'], ['🎨', 'أعمال الطلاب', 'works.html'], ['📚', 'المواد والمعلمون', '#subjects'], ['👤', 'الإدارة', '#management'], ['📖', 'المكتبة', '#library'], ['☎', 'تواصل معنا', '#contact']].forEach(([ic, t, h2]) => {
+  [['📰', 'المنشورات', 'posts.html'], ['🏅', 'لوحة الشرف', 'honor.html'], ['🖼', 'المعرض', 'gallery.html'], ['🎨', 'أعمال الطلاب', 'works.html'], ['🗓', 'الجداول والتقويم', 'schedule.html'], ['📚', 'المواد والمعلمون', '#subjects'], ['❓', 'أسئلة شائعة', 'faq.html'], ['👤', 'الإدارة', '#management'], ['📖', 'المكتبة', '#library'], ['☎', 'تواصل معنا', '#contact']].forEach(([ic, t, h2]) => {
     const a = el('a', 'tile glass reveal'); a.href = h2; a.append(Object.assign(el('i'), { textContent: ic }), el('span', '', t)); tiles.append(a);
   });
 
@@ -152,6 +152,25 @@ const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا'
   const wa = [['waParents', 'جروب أولياء الأمور'], ['waBoys', 'جروب الطلاب (بنين)'], ['waGirls', 'جروب الطالبات (بنات)']].filter(([k]) => c[k]);
   if (wa.length) { const w = el('div', 'wa'); wa.forEach(([k, l]) => { const a = el('a', '', l); a.href = c[k]; a.target = '_blank'; a.rel = 'noopener'; w.append(a); }); card('جروبات واتساب', w); }
   $('#mapBox').hidden = !c.mapEmbed; if (c.mapEmbed) $('#mapFrame').src = c.mapEmbed;
+
+  // ---- نموذج التواصل
+  const form = $('#cform');
+  if (form) form.onsubmit = async (e) => {
+    e.preventDefault();
+    const st = $('#cfStatus'), btn = $('#cfSend'), name = $('#cfName').value.trim(), msg = $('#cfMsg').value.trim();
+    st.className = 'msg';
+    if ($('#cfHp').value) return; // سبام (بوت)
+    if (!name || !msg) { st.textContent = 'اكتب اسمك والرسالة'; return; }
+    let last = 0; try { last = +localStorage.getItem('cf-last') || 0; } catch {}
+    if (Date.now() - last < 60000) { st.textContent = 'استنى دقيقة قبل ما تبعت رسالة تانية'; return; }
+    if (!sb) { st.textContent = 'الموقع مش مربوط بقاعدة البيانات'; return; }
+    btn.disabled = true; st.textContent = 'جاري الإرسال...';
+    const { error } = await sb.from('contact_messages').insert({ name: name.slice(0, 80), contact: $('#cfContact').value.trim().slice(0, 120), message: msg.slice(0, 2000), kind: $('#cfKind').value });
+    btn.disabled = false;
+    if (error) { st.textContent = /too many/i.test(error.message) ? 'في ضغط على الرسائل دلوقتي، جرّب بعد شوية' : 'تعذّر الإرسال، جرّب تاني'; return; }
+    try { localStorage.setItem('cf-last', String(Date.now())); } catch {}
+    form.reset(); st.className = 'msg ok'; st.textContent = 'وصلت رسالتك، شكراً لك. هنرد عليك لو سبت وسيلة تواصل.';
+  };
 
   observeReveal();
 })();

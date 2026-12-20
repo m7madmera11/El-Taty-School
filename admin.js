@@ -67,7 +67,7 @@ function makeField(f, value, onChange) {
   if (f.type === 'num') { i.type = 'number'; i.inputMode = 'numeric'; } else if (f.type === 'date') i.type = 'date'; else if (f.type !== 'area') i.type = 'text';
   if (f.ltr) i.dir = 'ltr'; if (f.ph) i.placeholder = f.ph; if (f.max) i.maxLength = f.max;
   i.value = value == null ? '' : value; wrap.append(i);
-  return { node: wrap, get: () => (f.type === 'num' ? parseInt(i.value, 10) || 0 : i.value.trim()) };
+  return { node: wrap, get: () => (f.type === 'num' ? parseInt(i.value, 10) || 0 : f.nullable && !i.value ? null : i.value.trim()) };
 }
 
 // قائمة CRUD عامة لأي جدول
@@ -173,6 +173,11 @@ const SECTIONS = [
   { id: 'library', title: 'المكتبة', run: (b) => crud(b, albumCfg('library', 'ألبومات مكتبة المدرسة')) },
   { id: 'works', title: 'أعمال الطلاب', run: (b) => crud(b, { title: 'معرض أعمال الطلاب', table: 'works', sortNew: true, fields: [T('title', 'عنوان العمل'), T('student_name', 'اسم الطالب'), T('grade', 'الصف'), IMG('image_url', 'صورة العمل', 'works'), A('description', 'وصف'), SORT] }) },
   { id: 'news', title: 'الأخبار', run: (b) => crud(b, { title: 'أخبار وإنجازات المدرسة', table: 'news', order: 'date', fields: [T('title', 'العنوان'), A('body', 'التفاصيل'), { key: 'date', label: 'التاريخ', type: 'date' }] }) },
+  { id: 'announce', title: 'إعلان عاجل', run: (b) => crud(b, { title: 'الإعلان العاجل (شريط أعلى الموقع)', table: 'announcements', order: 'created_at', defaults: { active: true }, hint: 'الإعلانات المفعّلة بتظهر في شريط أعلى كل صفحات الموقع. لو في أكتر من إعلان بيتبدلوا تلقائي. لو حطيت تاريخ انتهاء بيختفي الإعلان لوحده.', fields: [T('text', 'نص الإعلان', { max: 300 }), T('link', 'رابط عند الضغط (اختياري)', { ltr: true, ph: 'https://...' }), { key: 'ends_on', label: 'ينتهي في (اختياري)', type: 'date', nullable: true }, { key: 'active', label: 'مفعّل (ظاهر في الموقع)', type: 'bool' }], label: (r) => (r.active ? '🟢 ' : '⚪ ') + (r.text || '(بدون نص)') }) },
+  { id: 'schedules', title: 'الجداول', run: (b) => crud(b, { title: 'جداول الحصص والامتحانات', table: 'schedules', sortNew: true, hint: 'ارفع صورة الجدول أو ملف PDF، أو اكتب التفاصيل في الملاحظات. اكتب الصف زي ما تحب (مثال: الصف الأول الثانوي) وبيتفلتر في الموقع على حسبه.', fields: [{ key: 'kind', label: 'النوع', type: 'sel', options: [{ value: 'class', label: 'جدول حصص' }, { value: 'exam', label: 'جدول امتحانات' }] }, T('title', 'العنوان (مثال: جدول الفصل 1/1)'), T('grade', 'الصف'), A('notes', 'ملاحظات / تفاصيل'), IMG('image_url', 'صورة الجدول', 'schedules', { max: 2000, q: 0.85 }), { key: 'file_url', label: 'ملف PDF للجدول', type: 'filelink', folder: 'schedules' }, SORT], label: (r) => (r.kind === 'exam' ? '📝 ' : '🗓 ') + (r.title || '(بدون عنوان)') + (r.grade ? ' — ' + r.grade : '') }) },
+  { id: 'events', title: 'التقويم', run: (b) => crud(b, { title: 'التقويم المدرسي', table: 'events', order: 'date', hint: 'إجازات وامتحانات وفعاليات. بتظهر في صفحة "الجداول والتقويم" مرتبة بالتاريخ.', fields: [T('title', 'العنوان'), { key: 'date', label: 'التاريخ', type: 'date' }, { key: 'kind', label: 'النوع', type: 'sel', options: [{ value: 'event', label: 'فعالية' }, { value: 'exam', label: 'امتحان' }, { value: 'holiday', label: 'إجازة' }, { value: 'activity', label: 'نشاط' }] }, A('description', 'تفاصيل (اختياري)')], label: (r) => (r.date || '') + ' — ' + (r.title || '(بدون عنوان)') }) },
+  { id: 'faq', title: 'الأسئلة الشائعة', run: (b) => crud(b, { title: 'الأسئلة الشائعة', table: 'faq', sortNew: true, fields: [T('question', 'السؤال'), A('answer', 'الإجابة'), SORT] }) },
+  { id: 'messages', title: 'الرسائل', run: renderMessages },
   { id: 'reports', title: 'البلاغات', run: renderReports },
   { id: 'users', title: 'المستخدمون', admin: true, run: renderUsers },
   { id: 'backup', title: 'نسخة احتياطية', admin: true, run: renderBackup }
@@ -294,6 +299,28 @@ async function renderReports(box) {
   });
 }
 
+// ----- رسائل التواصل
+async function renderMessages(box) {
+  const head = el('div', 'a-head'); head.append(el('h2', '', 'رسائل وشكاوى واقتراحات الزوار')); box.append(head);
+  const msgs = await list('contact_messages', (q) => q.order('created_at', { ascending: false }).limit(300));
+  if (!msgs.length) { box.append(el('div', 'empty', 'لا توجد رسائل')); return; }
+  const KIND = { message: 'رسالة', complaint: 'شكوى', suggestion: 'اقتراح' };
+  msgs.forEach((m) => {
+    const d = el('details', 'a-card'), sum = el('summary'); d.append(sum);
+    const paint = () => (sum.textContent = (m.is_read ? '' : '🔵 ') + (KIND[m.kind] || 'رسالة') + ' — ' + m.name);
+    paint();
+    const body = el('div', 'a-body');
+    body.append(el('p', '', m.message), el('div', 'hint', 'للتواصل: ' + (m.contact || 'لم يكتب وسيلة تواصل') + ' | ' + fmtTime(m.created_at)));
+    const a = el('div', 'a-actions'), rd = el('button', 'btn glass-btn sm'), dl = el('button', 'btn danger sm', 'حذف');
+    const rdText = () => (rd.textContent = m.is_read ? 'علّمها غير مقروءة' : 'علّمها مقروءة');
+    rdText();
+    rd.onclick = async () => { try { await update('contact_messages', m.id, { is_read: !m.is_read }); m.is_read = !m.is_read; paint(); rdText(); } catch (e) { showErr(e); } };
+    dl.onclick = async () => { if (!confirm('تحذف الرسالة؟')) return; try { await remove('contact_messages', m.id); d.remove(); toast('تم الحذف'); } catch (e) { showErr(e); } };
+    d.addEventListener('toggle', async () => { if (d.open && !m.is_read) { try { await update('contact_messages', m.id, { is_read: true }); m.is_read = true; paint(); rdText(); } catch (e) { /* مش مهم */ } } });
+    a.append(rd, dl); body.append(a); d.append(body); box.append(d);
+  });
+}
+
 // ----- المستخدمون (للمدير بس)
 async function renderUsers(box) {
   const head = el('div', 'a-head'); head.append(el('h2', '', 'المستخدمون والصلاحيات')); box.append(head);
@@ -310,7 +337,7 @@ async function renderUsers(box) {
 }
 
 // ----- نسخة احتياطية (للمدير)
-const BACKUP_TABLES = ['settings', 'profiles', 'management', 'subjects', 'teachers', 'teacher_files', 'talents', 'honor_students', 'albums', 'album_photos', 'works', 'news', 'events', 'faq', 'posts', 'post_media', 'reactions', 'comments', 'comment_reactions', 'reports', 'contact_messages'];
+const BACKUP_TABLES = ['settings', 'profiles', 'management', 'subjects', 'teachers', 'teacher_files', 'talents', 'honor_students', 'albums', 'album_photos', 'works', 'news', 'events', 'faq', 'posts', 'post_media', 'reactions', 'comments', 'comment_reactions', 'reports', 'contact_messages', 'announcements', 'schedules'];
 async function readAll(t) {
   const out = []; let from = 0;
   for (;;) {

@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية","alternateName":["مدرسة الطنطي الثانوية","El-Tanty Secondary School"],"url":"https://m7madmera11.github.io/El-Taty-School/"}</script>
 </head>
@@ -112,6 +112,17 @@
 <section id="contact" class="contact-band"><div class="wrap">
   <div class="head"><h2>يسعدنا تواصلكم</h2><p>نحن هنا للإجابة على استفساراتكم وملاحظاتكم دائماً</p></div>
   <div class="ccards" id="ccards"></div>
+  <form class="cform glass" id="cform" novalidate>
+    <h3>ابعتلنا رسالة أو شكوى أو اقتراح</h3>
+    <label for="cfKind">نوع الرسالة</label>
+    <select id="cfKind" class="field"><option value="message">رسالة / استفسار</option><option value="complaint">شكوى</option><option value="suggestion">اقتراح</option></select>
+    <label for="cfName">الاسم</label><input id="cfName" class="field" maxlength="80" autocomplete="name">
+    <label for="cfContact">رقم تليفون أو إيميل للرد عليك (اختياري)</label><input id="cfContact" class="field" maxlength="120" dir="ltr" autocomplete="off">
+    <label for="cfMsg">الرسالة</label><textarea id="cfMsg" class="field" maxlength="2000"></textarea>
+    <input class="hp" id="cfHp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="msg" id="cfStatus"></div>
+    <button class="btn clay" type="submit" id="cfSend">إرسال</button>
+  </form>
   <div class="map glass" id="mapBox" hidden><iframe id="mapFrame" loading="lazy" title="موقع المدرسة" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
 </div></section>
 </main>
