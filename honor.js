@@ -18,15 +18,15 @@ import { $, el, mountChrome, avatarEl, observeReveal } from './ui.js?v=1';
   tops.forEach((s) => $('#topGrid').append(card(s, true)));
 
   const filters = $('#filters'), grid = $('#honorGrid');
-  let current = 'all';
+  let current = talents[0] ? talents[0].id : null;
   const draw = () => {
     grid.textContent = '';
-    const rows = students.filter((s) => s.name && (current === 'all' || s.talent_id === current));
+    const rows = students.filter((s) => s.name && s.talent_id === current);
     if (!rows.length) grid.append(el('div', 'empty glass', 'سيتم إضافة أسماء الموهوبين قريباً'));
-    rows.forEach((s) => grid.append(card(s, current === 'all')));
+    rows.forEach((s) => grid.append(card(s, false)));
     [...filters.children].forEach((b) => b.classList.toggle('on', b.dataset.id === current));
     observeReveal(grid);
   };
-  [{ id: 'all', name: 'الكل' }, ...talents].forEach((t) => { const b = el('button', '', t.name); b.dataset.id = t.id; b.onclick = () => { current = t.id; draw(); }; filters.append(b); });
+  talents.forEach((t) => { const b = el('button', '', t.name); b.dataset.id = t.id; b.onclick = () => { current = t.id; draw(); }; filters.append(b); });
   draw(); observeReveal();
 })();
