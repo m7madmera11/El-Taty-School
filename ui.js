@@ -37,6 +37,12 @@ const NAV = [
 ];
 
 export async function mountChrome(active) {
+  try {
+    if (!document.querySelector('link[rel="manifest"]')) {
+      const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.appendChild(m);
+    }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) {}
   const settings = await getSettings();
   const wrap = el('div', 'nav-wrap'), nav = el('nav', 'nav glass');
   const brand = el('a', 'brand'); brand.href = 'index.html';

@@ -1,0 +1,17 @@
+{
+  "name": "مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية",
+  "short_name": "مدرسة الطنطي",
+  "description": "الموقع الرسمي لمدرسة الشهيد إسماعيل أحمد الطنطي الثانوية - سبك الأحد، أشمون، المنوفية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#10343a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
