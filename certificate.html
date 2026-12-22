@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10343a">
+<title>منشئ الشهادات - مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية</title>
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="أداة إنشاء شهادات التقدير لطلاب المدرسة.">
+<link rel="canonical" href="https://m7madmera11.github.io/El-Taty-School/certificate.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="منشئ الشهادات - مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية">
+<meta property="og:description" content="أداة إنشاء شهادات التقدير لطلاب المدرسة.">
+<meta property="og:url" content="https://m7madmera11.github.io/El-Taty-School/certificate.html">
+<meta property="og:image" content="https://m7madmera11.github.io/El-Taty-School/og-image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<main>
+<div class="wrap page-head noprint">
+  <a class="back" href="admin.html">‹ لوحة التحكم</a>
+  <h1>منشئ الشهادات</h1><p>اختار الطالب أو اكتب بياناته، وبعدين اطبع الشهادة أو احفظها PDF</p>
+</div>
+<div class="wrap" style="padding-bottom:30px">
+  <div id="denied" class="glass pad noprint" hidden>الصفحة دي للمديرين والمحررين فقط. <a href="admin.html">سجّل دخولك من لوحة التحكم</a>.</div>
+  <div id="tool" hidden>
+    <div class="glass pad cert-form noprint">
+      <label>اختار طالب من لوحة الشرف (اختياري)</label><select id="cStudent" class="field"></select>
+      <label>نوع الشهادة</label><select id="cKind" class="field"><option>شهادة تقدير</option><option>شهادة شكر وتقدير</option><option>شهادة تفوق</option><option>شهادة مشاركة</option></select>
+      <label>اسم الطالب</label><input id="cName" class="field" maxlength="80">
+      <label>سبب منح الشهادة</label><textarea id="cReason" class="field" maxlength="300"></textarea>
+      <label>التاريخ</label><input id="cDate" class="field" type="date">
+      <label>الاسم الأول للتوقيع (مثال: مدير المدرسة)</label><input id="cSig1" class="field" maxlength="60" placeholder="مدير المدرسة">
+      <label>الاسم الثاني للتوقيع (اختياري)</label><input id="cSig2" class="field" maxlength="60" placeholder="وكيل المدرسة">
+      <button class="btn clay" id="cPrint" type="button" style="margin-top:12px">طباعة / حفظ PDF</button>
+      <div class="hint">على الموبايل: اضغط الزر، واختار "حفظ كـ PDF" كطابعة من شاشة الطباعة، وخلي الاتجاه أفقي.</div>
+    </div>
+    <div class="cert-wrap"><div class="cert-box" id="certBox"><div class="cert" id="cert" dir="rtl">
+      <div class="cert-in">
+        <img src="logo.png" alt="" class="cert-logo">
+        <div class="cert-school" id="vSchool"></div>
+        <div class="cert-kind" id="vKind"></div>
+        <div class="cert-line">تمنح هذه الشهادة إلى الطالب / الطالبة</div>
+        <div class="cert-name" id="vName"></div>
+        <div class="cert-reason" id="vReason"></div>
+        <div class="cert-foot"><div class="cert-sig"><span id="vSig1"></span></div><div class="cert-date" id="vDate"></div><div class="cert-sig"><span id="vSig2"></span></div></div>
+      </div>
+    </div></div></div>
+  </div>
+</div>
+</main>
+<script type="module" src="certificate.js?v=1"></script>
+</body>
+</html>

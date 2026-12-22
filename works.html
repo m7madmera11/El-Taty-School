@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main>
@@ -28,9 +28,15 @@
   <h1 id="title">معرض أعمال الطلاب</h1><p id="sub">إبداعات وأعمال طلاب المدرسة</p>
 </div>
 <div class="wrap" style="padding-bottom:30px">
+<div class="fbar glass">
+  <input id="wq" class="field" type="search" placeholder="ابحث في الأعمال" aria-label="بحث">
+  <select id="wYear" class="field" aria-label="السنة الدراسية" hidden></select>
+</div>
+<div class="chips" id="wcats" role="group" aria-label="مجال العمل"></div>
+<div style="text-align:center;margin:0 0 18px"><button type="button" class="btn clay" id="submitWork">+ شارك عملك</button><div class="hint" style="margin-top:6px">أرسل عملك وسيظهر بعد مراجعة إدارة المدرسة</div></div>
 <div class="albums" id="works"></div>
 </div>
 </main>
-<script type="module" src="works.js?v=1"></script>
+<script type="module" src="works.js?v=2"></script>
 </body>
 </html>

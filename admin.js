@@ -77,7 +77,7 @@ async function crud(box, cfg) {
   const add = el('button', 'btn clay sm', '+ إضافة'); head.append(add); box.append(head);
   if (cfg.hint) box.append(el('p', 'hint', cfg.hint));
   const listEl = el('div'); box.append(listEl);
-  let rows = await list(cfg.table, (q) => { if (cfg.filter) q = q.eq(cfg.filter[0], cfg.filter[1]); return q.order(cfg.order || 'sort'); });
+  let rows = await list(cfg.table, (q) => { if (cfg.filter) q = q.eq(cfg.filter[0], cfg.filter[1]); return cfg.desc ? q.order(cfg.order || 'sort', { ascending: false }) : q.order(cfg.order || 'sort'); });
   const fields = typeof cfg.fields === 'function' ? await cfg.fields() : cfg.fields;
   const label = (r) => (cfg.label ? cfg.label(r) : r.name || r.title || r.question || '') || '(بدون اسم)';
 
@@ -171,15 +171,18 @@ const SECTIONS = [
   { id: 'honor', title: 'لوحة الشرف', run: renderHonor },
   { id: 'gallery', title: 'ألبومات المعرض', run: (b) => crud(b, albumCfg('gallery', 'ألبومات المعرض')) },
   { id: 'library', title: 'المكتبة', run: (b) => crud(b, albumCfg('library', 'ألبومات مكتبة المدرسة')) },
-  { id: 'works', title: 'أعمال الطلاب', run: (b) => crud(b, { title: 'معرض أعمال الطلاب', table: 'works', sortNew: true, fields: [T('title', 'عنوان العمل'), T('student_name', 'اسم الطالب'), T('grade', 'الصف'), IMG('image_url', 'صورة العمل', 'works'), A('description', 'وصف'), SORT] }) },
+  { id: 'works', title: 'أعمال الطلاب', run: (b) => crud(b, { title: 'معرض أعمال الطلاب', table: 'works', order: 'created_at', desc: true, defaults: { status: 'published' }, hint: 'الأعمال اللي الطلاب بيرسلوها بتظهر هنا بعلامة 🟡 (بانتظار المراجعة). غيّر الحالة إلى "منشور" عشان تظهر للزوار، أو "مرفوض". علّم "إظهار اسم الطالب" فقط لو في موافقة على نشر الاسم.', label: (r) => ({ pending: '🟡 ', rejected: '⛔ ', published: '' }[r.status] || '') + (r.title || '(بدون عنوان)') + (r.student_name ? ' — ' + r.student_name : ''), fields: [T('title', 'عنوان العمل'), { key: 'status', label: 'الحالة', type: 'sel', options: [{ value: 'pending', label: '🟡 بانتظار المراجعة' }, { value: 'published', label: 'منشور' }, { value: 'rejected', label: 'مرفوض' }] }, { key: 'category', label: 'المجال', type: 'sel', options: [{ value: 'tech', label: 'البرمجة والتكنولوجيا' }, { value: 'art', label: 'الرسم والفنون' }, { value: 'science', label: 'الأبحاث العلمية' }, { value: 'innovation', label: 'الابتكارات' }, { value: 'literature', label: 'الأعمال الأدبية' }] }, T('student_name', 'اسم الطالب أو الفريق'), { key: 'show_name', label: 'إظهار اسم الطالب في الموقع (بعد الموافقة على النشر)', type: 'bool' }, T('grade', 'الصف'), T('school_year', 'السنة الدراسية', { ph: 'مثال: 2025/2026' }), IMG('image_url', 'صورة العمل', 'works'), A('description', 'وصف تفصيلي')] }) },
+  { id: 'cert', title: 'منشئ الشهادات', run: (b) => { const h = el('div', 'a-head'); h.append(el('h2', '', 'منشئ الشهادات')); const c = el('div', 'glass pad'); c.append(el('p', '', 'اعمل شهادة تقدير باسم أي طالب (أو اختاره من لوحة الشرف) واطبعها أو احفظها PDF.')); const a = el('a', 'btn clay', 'فتح منشئ الشهادات'); a.href = 'certificate.html'; c.append(a); b.append(h, c); } },
+  { id: 'libfiles', title: 'ملفات المكتبة', run: (b) => crud(b, { title: 'مكتبة الكتب والملفات', table: 'library_items', order: 'created_at', desc: true, hint: 'ارفع ملف PDF (حتى 20 ميجا) أو الصق رابط. اكتب الصف والمادة بنفس الشكل كل مرة عشان البحث والفلترة يشتغلوا صح.', fields: [T('title', 'عنوان الكتاب أو الملف'), { key: 'category', label: 'النوع', type: 'sel', options: [{ value: 'book', label: 'كتاب' }, { value: 'notes', label: 'ملخص / مذكرة' }, { value: 'exam', label: 'امتحان / نماذج' }, { value: 'other', label: 'أخرى' }] }, T('grade', 'الصف', { ph: 'مثال: الصف الأول الثانوي' }), T('subject', 'المادة'), A('description', 'وصف مختصر'), { key: 'file_url', label: 'ملف PDF', type: 'filelink', folder: 'library' }, IMG('cover_url', 'صورة الغلاف (اختياري)', 'library', { max: 800 })] }) },
   { id: 'news', title: 'الأخبار', run: (b) => crud(b, { title: 'أخبار وإنجازات المدرسة', table: 'news', order: 'date', fields: [T('title', 'العنوان'), A('body', 'التفاصيل'), { key: 'date', label: 'التاريخ', type: 'date' }] }) },
-  { id: 'announce', title: 'إعلان عاجل', run: (b) => crud(b, { title: 'الإعلان العاجل (شريط أعلى الموقع)', table: 'announcements', order: 'created_at', defaults: { active: true }, hint: 'الإعلانات المفعّلة بتظهر في شريط أعلى كل صفحات الموقع. لو في أكتر من إعلان بيتبدلوا تلقائي. لو حطيت تاريخ انتهاء بيختفي الإعلان لوحده.', fields: [T('text', 'نص الإعلان', { max: 300 }), T('link', 'رابط عند الضغط (اختياري)', { ltr: true, ph: 'https://...' }), { key: 'ends_on', label: 'ينتهي في (اختياري)', type: 'date', nullable: true }, { key: 'active', label: 'مفعّل (ظاهر في الموقع)', type: 'bool' }], label: (r) => (r.active ? '🟢 ' : '⚪ ') + (r.text || '(بدون نص)') }) },
+  { id: 'announce', title: 'إعلان عاجل', run: async (b) => { const ps = await list('posts', (q) => q.order('created_at', { ascending: false }).limit(60)); return crud(b, { title: 'الإعلان العاجل (شريط أعلى الموقع)', table: 'announcements', order: 'created_at', defaults: { active: true, popup: true }, hint: 'الإعلانات المفعّلة بتظهر في شريط أعلى كل صفحات الموقع. لو في أكتر من إعلان بيتبدلوا تلقائي. لو حطيت تاريخ انتهاء بيختفي الإعلان لوحده.', fields: [T('text', 'نص الإعلان', { max: 300 }), T('link', 'رابط عند الضغط (اختياري)', { ltr: true, ph: 'https://...' }), { key: 'ends_on', label: 'ينتهي في (اختياري)', type: 'date', nullable: true }, { key: 'post_id', label: 'ربط بمنشور (اختياري: الضغط على الإعلان يفتح المنشور)', type: 'sel', nullable: true, options: [{ value: '', label: '— بدون —' }, ...ps.map((p) => ({ value: p.id, label: p.title || 'منشور' }))] }, { key: 'popup', label: 'يظهر كنافذة "خبر عاجل" للزوار أول ما يفتحوا الموقع', type: 'bool' }, { key: 'active', label: 'مفعّل (ظاهر في الموقع)', type: 'bool' }], label: (r) => (r.active ? '🟢 ' : '⚪ ') + (r.text || '(بدون نص)') }); } },
   { id: 'schedules', title: 'الجداول', run: (b) => crud(b, { title: 'جداول الحصص والامتحانات', table: 'schedules', sortNew: true, hint: 'ارفع صورة الجدول أو ملف PDF، أو اكتب التفاصيل في الملاحظات. اكتب الصف زي ما تحب (مثال: الصف الأول الثانوي) وبيتفلتر في الموقع على حسبه.', fields: [{ key: 'kind', label: 'النوع', type: 'sel', options: [{ value: 'class', label: 'جدول حصص' }, { value: 'exam', label: 'جدول امتحانات' }] }, T('title', 'العنوان (مثال: جدول الفصل 1/1)'), T('grade', 'الصف'), A('notes', 'ملاحظات / تفاصيل'), IMG('image_url', 'صورة الجدول', 'schedules', { max: 2000, q: 0.85 }), { key: 'file_url', label: 'ملف PDF للجدول', type: 'filelink', folder: 'schedules' }, SORT], label: (r) => (r.kind === 'exam' ? '📝 ' : '🗓 ') + (r.title || '(بدون عنوان)') + (r.grade ? ' — ' + r.grade : '') }) },
   { id: 'events', title: 'التقويم', run: (b) => crud(b, { title: 'التقويم المدرسي', table: 'events', order: 'date', hint: 'إجازات وامتحانات وفعاليات. بتظهر في صفحة "الجداول والتقويم" مرتبة بالتاريخ.', fields: [T('title', 'العنوان'), { key: 'date', label: 'التاريخ', type: 'date' }, { key: 'kind', label: 'النوع', type: 'sel', options: [{ value: 'event', label: 'فعالية' }, { value: 'exam', label: 'امتحان' }, { value: 'holiday', label: 'إجازة' }, { value: 'activity', label: 'نشاط' }] }, A('description', 'تفاصيل (اختياري)')], label: (r) => (r.date || '') + ' — ' + (r.title || '(بدون عنوان)') }) },
   { id: 'faq', title: 'الأسئلة الشائعة', run: (b) => crud(b, { title: 'الأسئلة الشائعة', table: 'faq', sortNew: true, fields: [T('question', 'السؤال'), A('answer', 'الإجابة'), SORT] }) },
   { id: 'messages', title: 'الرسائل', run: renderMessages },
   { id: 'reports', title: 'البلاغات', run: renderReports },
   { id: 'users', title: 'المستخدمون', admin: true, run: renderUsers },
+  { id: 'audit', title: 'سجل العمليات', admin: true, run: renderAudit },
   { id: 'backup', title: 'نسخة احتياطية', admin: true, run: renderBackup }
 ];
 
@@ -216,8 +219,8 @@ async function renderHonor(box) {
   await crud(talentsBox, { title: 'المواهب (التخصصات)', table: 'talents', sortNew: true, hint: 'مثال: البرمجة وعلوم الحاسب، التربية الفنية...', fields: [T('name', 'اسم الموهبة'), SORT] });
   const talents = await list('talents', (q) => q.order('sort'));
   await crud(studentsBox, {
-    title: 'الطلاب الموهوبون والأوائل', table: 'honor_students', sortNew: true, hint: 'علّم "من أوائل الطلاب" عشان يظهر في قسم الأوائل.',
-    fields: [T('name', 'اسم الطالب'), T('grade', 'الصف'), { key: 'talent_id', label: 'الموهبة', type: 'sel', nullable: true, options: [{ value: '', label: '— بدون —' }, ...talents.map((t) => ({ value: t.id, label: t.name }))] }, IMG('photo_url', 'صورة الطالب', 'honor', { max: 700 }), A('achievements', 'الإنجازات والجوائز والشهادات'), { key: 'is_top', label: 'من أوائل الطلاب', type: 'bool' }, SORT]
+    title: 'الطلاب الموهوبون والأوائل', table: 'honor_students', sortNew: true, defaults: { consent: false }, hint: 'علّم "من أوائل الطلاب" عشان يظهر في قسم الأوائل. الطالب ما بيظهرش في الموقع غير لما تعلّم "تمت الموافقة على النشر" (حماية لخصوصية الطلاب). اكتب السنة الدراسية بنفس الشكل لكل الطلاب عشان الأرشيف يتفلتر صح.', label: (r) => (r.consent ? '' : '🔒 ') + (r.name || '(بدون اسم)') + (r.school_year ? ' — ' + r.school_year : ''),
+    fields: [T('name', 'اسم الطالب'), T('grade', 'الصف'), { key: 'talent_id', label: 'الموهبة', type: 'sel', nullable: true, options: [{ value: '', label: '— بدون —' }, ...talents.map((t) => ({ value: t.id, label: t.name }))] }, IMG('photo_url', 'صورة الطالب', 'honor', { max: 700 }), T('school_year', 'السنة الدراسية', { ph: 'مثال: 2025/2026' }), T('achievement_type', 'نوع الإنجاز أو المسابقة', { ph: 'مثال: مسابقة البرمجة على مستوى المحافظة' }), A('achievements', 'تفاصيل الإنجاز والجوائز'), IMG('certificate_url', 'صورة الشهادة أو الجائزة', 'honor', { max: 1600 }), { key: 'is_top', label: 'من أوائل الطلاب', type: 'bool' }, { key: 'consent', label: 'تمت الموافقة على نشر اسم الطالب وصورته (ضروري عشان يظهر في الموقع)', type: 'bool' }, SORT]
   });
 }
 
@@ -259,8 +262,8 @@ async function renderPosts(box) {
   const draw = (openId) => { listEl.textContent = ''; if (!posts.length) listEl.append(el('div', 'empty', 'لا توجد منشورات بعد')); posts.forEach((p) => listEl.append(postCard(p, p.id === openId))); };
   const postCard = (p, open) => {
     const d = el('details', 'a-card'); d.open = open; const sum = el('summary', '', (p.pinned ? '📌 ' : '') + (p.title || '(منشور جديد)')); d.append(sum);
-    const body = el('div', 'a-body'), fT = makeField(T('title', 'العنوان'), p.title), fTp = makeField(T('topic', 'الموضوع (تصنيف قصير)'), p.topic), fB = makeField(A('body', 'نص المنشور'), p.body), fP = makeField({ type: 'bool', label: '📌 تثبيت المنشور في الأعلى' }, p.pinned);
-    body.append(fT.node, fTp.node, fB.node, fP.node);
+    const body = el('div', 'a-body'), fT = makeField(T('title', 'العنوان'), p.title), fTp = makeField(T('topic', 'الموضوع (تصنيف قصير)'), p.topic), fC = makeField({ key: 'category', label: 'التصنيف', type: 'sel', options: [{ value: 'news', label: 'أخبار المدرسة' }, { value: 'announcement', label: 'إعلانات' }, { value: 'activity', label: 'أنشطة' }, { value: 'contest', label: 'مسابقات' }, { value: 'alert', label: 'تنبيهات مهمة' }] }, p.category || 'news'), fB = makeField(A('body', 'نص المنشور'), p.body), fP = makeField({ type: 'bool', label: '📌 تثبيت المنشور في الأعلى' }, p.pinned);
+    body.append(fT.node, fC.node, fTp.node, fB.node, fP.node);
     // الوسائط
     const mw = el('div', 'nested'); mw.append(el('h4', '', 'الصور والفيديوهات')); const grid = el('div', 'thumbs'); let media = [];
     const drawM = () => { grid.textContent = ''; media.forEach((m) => { const t = el('div', 'thumb'); if (m.kind === 'image') { const i = el('img'); i.src = m.url; t.append(i); } else t.textContent = m.kind === 'youtube' ? '▶ يوتيوب' : '🎬 فيديو'; const x = el('button', '', '✕'); x.type = 'button'; x.onclick = async () => { try { await remove('post_media', m.id); if (m.kind !== 'youtube') removeFile(m.url); media = media.filter((q) => q.id !== m.id); drawM(); } catch (e) { showErr(e); } }; t.append(x); grid.append(t); }); if (!media.length) grid.append(el('div', 'hint', 'لا توجد وسائط')); };
@@ -274,7 +277,7 @@ async function renderPosts(box) {
     ytb.type = 'button'; ytb.onclick = async () => { const u = yt.value.trim(); if (!youtubeId(u)) { toast('رابط يوتيوب غير صحيح'); return; } try { media.push(await insert('post_media', { post_id: p.id, kind: 'youtube', url: u, sort: media.length + 1 })); yt.value = ''; drawM(); } catch (e) { showErr(e); } };
     mw.append(grid, lab('إضافة صور'), fi, lab('رفع فيديو (mp4 حتى 50 ميجا)'), fv, lab('أو رابط يوتيوب'), yt, ytb); body.append(mw);
     const acts = el('div', 'a-actions'), save = el('button', 'btn clay sm', 'حفظ المنشور'), del = el('button', 'btn danger sm', 'حذف المنشور');
-    save.onclick = async () => { const patch = { title: fT.get(), topic: fTp.get(), body: fB.get(), pinned: fP.get(), updated_at: new Date().toISOString() }; try { await update('posts', p.id, patch); Object.assign(p, patch); sum.textContent = (p.pinned ? '📌 ' : '') + (p.title || '(منشور جديد)'); toast('تم الحفظ ✓'); } catch (e) { showErr(e); } };
+    save.onclick = async () => { const patch = { title: fT.get(), category: fC.get(), topic: fTp.get(), body: fB.get(), pinned: fP.get(), updated_at: new Date().toISOString() }; try { await update('posts', p.id, patch); Object.assign(p, patch); sum.textContent = (p.pinned ? '📌 ' : '') + (p.title || '(منشور جديد)'); toast('تم الحفظ ✓'); } catch (e) { showErr(e); } };
     del.onclick = async () => { if (!confirm('تحذف المنشور بكل تعليقاته وتفاعلاته؟')) return; try { media.filter((m) => m.kind !== 'youtube').forEach((m) => removeFile(m.url)); await remove('posts', p.id); posts = posts.filter((x) => x.id !== p.id); draw(); toast('تم الحذف'); } catch (e) { showErr(e); } };
     acts.append(save, del); body.append(acts); d.append(body); return d;
   };
@@ -321,12 +324,42 @@ async function renderMessages(box) {
   });
 }
 
+// ----- سجل العمليات (للمدير بس)
+const TABLE_AR = { settings: 'إعدادات الموقع', management: 'الإدارة', subjects: 'المواد', teachers: 'المعلمون', teacher_files: 'ملفات المعلمين', talents: 'المواهب', honor_students: 'لوحة الشرف', albums: 'الألبومات', works: 'أعمال الطلاب', news: 'الأخبار', events: 'التقويم', faq: 'الأسئلة الشائعة', posts: 'المنشورات', announcements: 'الإعلانات', schedules: 'الجداول', profiles: 'المستخدمون' };
+const ACTION_AR = { insert: '➕ إضافة', update: '✏️ تعديل', delete: '🗑 حذف' };
+async function renderAudit(box) {
+  const head = el('div', 'a-head'); head.append(el('h2', '', 'سجل العمليات')); box.append(head);
+  box.append(el('p', 'hint', 'آخر 200 عملية إضافة وتعديل وحذف نفّذها المديرون والمحررون (العمليات الناجحة بس). عند الحذف تقدر تستعيد البيانات النصية للعنصر. الصور والملفات المحذوفة من التخزين مش بترجع.'));
+  const rows = await list('audit_log', (q) => q.order('created_at', { ascending: false }).limit(200));
+  if (!rows.length) { box.append(el('div', 'empty', 'لا توجد عمليات مسجّلة بعد')); return; }
+  rows.forEach((r) => {
+    const d = el('details', 'a-card');
+    d.append(el('summary', '', (ACTION_AR[r.action] || r.action) + ' — ' + (TABLE_AR[r.table_name] || r.table_name) + (r.summary ? ' — ' + r.summary : '')));
+    const body = el('div', 'a-body');
+    body.append(el('div', 'hint', 'بواسطة: ' + (r.user_name || '-') + ' | ' + fmtTime(r.created_at)));
+    if (r.action === 'delete' && r.old_data) {
+      const b = el('button', 'btn clay sm', 'استعادة العنصر');
+      b.onclick = async () => {
+        if (!confirm('تستعيد "' + (r.summary || 'العنصر') + '"؟')) return;
+        try { await insert(r.table_name, r.old_data); b.disabled = true; b.textContent = 'تمت الاستعادة ✓'; toast('تمت الاستعادة'); } catch (e) { showErr(/duplicate|already exists/i.test((e && e.message) || '') ? { message: 'العنصر موجود بالفعل' } : e); }
+      };
+      body.append(b);
+    }
+    d.append(body); box.append(d);
+  });
+}
+
 // ----- المستخدمون (للمدير بس)
 async function renderUsers(box) {
   const head = el('div', 'a-head'); head.append(el('h2', '', 'المستخدمون والصلاحيات')); box.append(head);
   box.append(el('p', 'hint', 'مدير: كل الصلاحيات | محرر: يدير المحتوى والمنشورات ويحذف التعليقات | مستخدم: تفاعل وتعليق فقط. الحظر بيمنع الحساب من التفاعل والتعليق.'));
   const users = await list('profiles', (q) => q.order('created_at', { ascending: false }).limit(300));
+  const RANK = { admin: 0, editor: 1, user: 2 };
+  users.sort((a, b) => (RANK[a.role] ?? 3) - (RANK[b.role] ?? 3));
+  const GROUP = { admin: 'المديرون', editor: 'المحررون', user: 'المستخدمون' };
+  let lastRole = null;
   users.forEach((u) => {
+    if (u.role !== lastRole) { lastRole = u.role; box.append(el('h3', 'a-sec', (GROUP[u.role] || 'أخرى') + ' (' + users.filter((x) => x.role === u.role).length + ')')); }
     const d = el('details', 'a-card'), s = el('summary', '', (u.name || '(بدون اسم)') + (u.banned ? ' 🚫' : '') + ' — ' + ({ admin: 'مدير', editor: 'محرر', user: 'مستخدم' }[u.role])); d.append(s);
     const body = el('div', 'a-body'), role = makeField({ key: 'role', label: 'الصلاحية', type: 'sel', options: [{ value: 'user', label: 'مستخدم' }, { value: 'editor', label: 'محرر' }, { value: 'admin', label: 'مدير' }] }, u.role), ban = makeField({ type: 'bool', label: 'محظور' }, u.banned);
     const save = el('button', 'btn clay sm', 'حفظ'); const self = u.id === me.id;

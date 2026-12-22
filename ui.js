@@ -33,7 +33,7 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
 // ---------- الهيدر والفوتر ----------
 const NAV = [
   ['index.html', 'الرئيسية'], ['posts.html', 'المنشورات'], ['honor.html', 'لوحة شرف المدرسة'],
-  ['gallery.html', 'المعرض'], ['index.html#library', 'المكتبة'], ['schedule.html', 'الجداول والتقويم'], ['works.html', 'معرض أعمال الطلاب'], ['index.html#contact', 'تواصل معنا']
+  ['gallery.html', 'المعرض'], ['library.html', 'المكتبة'], ['schedule.html', 'الجداول والتقويم'], ['works.html', 'معرض أعمال الطلاب'], ['index.html#contact', 'تواصل معنا']
 ];
 
 export async function mountChrome(active) {
@@ -260,19 +260,46 @@ async function openProfile() {
   profUI.M.open();
 }
 
+// ---------- نافذة "خبر عاجل" ----------
+const annLink = (r) => (r.post_id ? 'posts.html#post-' + r.post_id : /^https?:\/\//i.test(r.link || '') ? r.link : '');
+async function maybePopup(rows) {
+  try {
+    if (/admin\.html/.test(location.pathname)) return;
+    let seen = []; try { seen = JSON.parse(localStorage.getItem('seen-urgent') || '[]'); } catch {}
+    const DAY = 864e5, now = Date.now();
+    const items = rows.filter((r) => r.popup !== false && now - new Date(r.created_at).getTime() < 14 * DAY).map((r) => ({ id: 'a:' + r.id, text: r.text, href: annLink(r), t: new Date(r.created_at).getTime() }));
+    try {
+      const alerts = await list('posts', (q) => q.eq('category', 'alert').order('created_at', { ascending: false }).limit(1));
+      alerts.filter((p) => now - new Date(p.created_at).getTime() < 3 * DAY).forEach((p) => items.push({ id: 'p:' + p.id, text: p.title || 'تنبيه مهم', href: 'posts.html#post-' + p.id, t: new Date(p.created_at).getTime() }));
+    } catch {}
+    const it = items.filter((x) => !seen.includes(x.id)).sort((a, b) => b.t - a.t)[0];
+    if (!it) return;
+    setTimeout(() => {
+      const md = makeModal('🔴 خبر عاجل'); md.s.classList.add('urgent');
+      md.s.append(el('p', 'urgent-txt', it.text));
+      const row = el('div', 'urgent-btns');
+      if (it.href) { const go = el('a', 'btn clay', 'اعرض الخبر'); go.href = it.href; go.onclick = () => { if (it.href.startsWith('posts.html') && /posts\.html$/.test(location.pathname)) { md.close(); } }; row.append(go); }
+      const ok = el('button', 'btn glass-btn', 'حسناً'); ok.onclick = () => md.close(); row.append(ok); md.s.append(row);
+      md.m.addEventListener('closed', () => { try { seen.push(it.id); localStorage.setItem('seen-urgent', JSON.stringify(seen.slice(-50))); } catch {} });
+      md.open();
+    }, 1200);
+  } catch (e) { /* مش أساسي */ }
+}
+
 // ---------- شريط الإعلان العاجل ----------
 async function showAnnouncements() {
   try {
     if (!configured || document.getElementById('annBar')) return;
     const today = new Date().toISOString().slice(0, 10);
     const rows = (await list('announcements', (q) => q.eq('active', true).order('created_at', { ascending: false }))).filter((r) => r.text && (!r.ends_on || r.ends_on >= today));
+    maybePopup(rows);
     if (!rows.length) return;
     const key = 'ann-' + rows.map((r) => r.id).join(',');
     try { if (sessionStorage.getItem(key)) return; } catch {}
     const bar = el('div', 'ann-bar'); bar.id = 'annBar'; bar.setAttribute('role', 'status');
     const icon = el('span', 'ann-ic', '📢'), txt = el('a', 'ann-txt'), x = el('button', 'ann-x', '✕'); x.setAttribute('aria-label', 'إغلاق');
     let i = 0;
-    const paint = () => { const r = rows[i % rows.length]; txt.textContent = r.text; if (/^https?:\/\//i.test(r.link || '')) { txt.href = r.link; txt.target = '_blank'; txt.rel = 'noopener'; } else txt.removeAttribute('href'); };
+    const paint = () => { const r = rows[i % rows.length]; txt.textContent = r.text; const lk = annLink(r); if (lk) { txt.href = lk; if (/^https?:/i.test(lk)) { txt.target = '_blank'; txt.rel = 'noopener'; } else { txt.removeAttribute('target'); } } else txt.removeAttribute('href'); };
     paint();
     if (rows.length > 1) setInterval(() => { i++; txt.classList.add('out'); setTimeout(() => { paint(); txt.classList.remove('out'); }, 250); }, 6000);
     x.onclick = () => { bar.remove(); try { sessionStorage.setItem(key, '1'); } catch {} };
