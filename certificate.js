@@ -4,6 +4,7 @@ import { $, el, mountChrome, fmtDate } from './ui.js?v=1';
 
 // ---- رسم الشهادة على canvas وتحويلها لملف PDF حقيقي (من غير مكتبات خارجية) ----
 const W0 = 1056, H0 = 748;
+let photoSrc = '';
 function wrapText(ctx, text, maxW) {
   const words = text.split(/\s+/).filter(Boolean), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
@@ -19,10 +20,18 @@ async function drawCert() {
   ctx.strokeStyle = '#b8862b'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, W0 - 10, H0 - 10);
   ctx.strokeStyle = '#10343a'; ctx.lineWidth = 3; ctx.strokeRect(20.5, 20.5, W0 - 41, H0 - 41);
   ctx.strokeStyle = '#b8862b'; ctx.lineWidth = 2; ctx.strokeRect(33, 33, W0 - 66, H0 - 66);
+  const photo = photoSrc ? await new Promise((res) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = photoSrc; }) : null;
   const logo = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'logo.png'; });
-  if (logo) ctx.drawImage(logo, W0 / 2 - 46, 58, 92, 92);
   const cx = W0 / 2;
-  ctx.fillStyle = '#10343a'; ctx.font = F(800, 26); ctx.fillText(txt('vSchool'), cx, 178, 900);
+  if (photo) {
+    if (logo) ctx.drawImage(logo, W0 - 74 - 34 - 96, 34 + 28, 96, 96);
+    const pr = 52, px = 34 + 70 + pr, py = 34 + 24 + pr;
+    ctx.save(); ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.clip();
+    const k = Math.max(2 * pr / photo.width, 2 * pr / photo.height), w = photo.width * k, h = photo.height * k;
+    ctx.fillStyle = '#fff'; ctx.fillRect(px - pr, py - pr, 2 * pr, 2 * pr); ctx.drawImage(photo, px - w / 2, py - h / 2, w, h); ctx.restore();
+    ctx.strokeStyle = '#b8862b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.stroke();
+  } else if (logo) ctx.drawImage(logo, W0 / 2 - 46, 58, 92, 92);
+  ctx.fillStyle = '#10343a'; ctx.font = F(800, 26); ctx.fillText(txt('vSchool'), cx, photo ? 112 : 178, photo ? 600 : 900);
   ctx.fillStyle = '#c4532f'; ctx.font = F(800, 54); ctx.fillText(txt('vKind'), cx, 250, 900);
   ctx.fillStyle = '#10343a'; ctx.font = F(500, 20); ctx.fillText('تمنح هذه الشهادة إلى الطالب / الطالبة', cx, 318);
   ctx.font = F(800, 44); const nm = txt('vName'), nw = Math.min(880, Math.max(W0 * 0.5, ctx.measureText(nm).width + 80));
@@ -81,13 +90,17 @@ async function downloadPdf() {
     $('#vSig1').textContent = $('#cSig1').value.trim(); $('#vSig2').textContent = $('#cSig2').value.trim();
     $('#vSig2').parentElement.style.visibility = $('#cSig2').value.trim() ? 'visible' : 'hidden';
     $('#vSig1').parentElement.style.visibility = $('#cSig1').value.trim() ? 'visible' : 'hidden';
+    const ph = $('#vPhoto'); if (photoSrc) { ph.crossOrigin = 'anonymous'; ph.src = photoSrc; } else ph.removeAttribute('src');
+    $('#certIn').classList.toggle('has-photo', !!photoSrc); $('#cPhotoClear').hidden = !photoSrc;
   };
   sel.onchange = () => {
     const s = students.find((x) => x.id === sel.value); if (!s) return;
-    $('#cName').value = s.name;
+    $('#cName').value = s.name; photoSrc = s.photo_url || ''; $('#cPhoto').value = '';
     $('#cReason').value = s.achievement_type ? 'تقديراً لتفوقه وإنجازه: ' + s.achievement_type : (s.achievements ? s.achievements.slice(0, 140) : 'تقديراً لجهوده وتفوقه');
     paint();
   };
+  $('#cPhoto').onchange = (e) => { const f = e.target.files[0]; photoSrc = f ? URL.createObjectURL(f) : ''; paint(); };
+  $('#cPhotoClear').onclick = () => { photoSrc = ''; $('#cPhoto').value = ''; paint(); };
   ['cKind', 'cName', 'cReason', 'cDate', 'cSig1', 'cSig2'].forEach((id) => ($('#' + id).oninput = paint));
   const busy = (b, on) => { b.disabled = on; b.dataset.t = b.dataset.t || b.textContent; b.textContent = on ? 'جاري تجهيز الملف…' : b.dataset.t; };
   $('#cPrint').onclick = async (e) => {

@@ -36,6 +36,8 @@
       <label>نوع الشهادة</label><select id="cKind" class="field"><option>شهادة تقدير</option><option>شهادة شكر وتقدير</option><option>شهادة تفوق</option><option>شهادة مشاركة</option></select>
       <label>اسم الطالب</label><input id="cName" class="field" maxlength="80">
       <label>سبب منح الشهادة</label><textarea id="cReason" class="field" maxlength="300"></textarea>
+      <label>صورة الطالب (اختياري)</label><input id="cPhoto" class="field" type="file" accept="image/*">
+      <button class="btn" id="cPhotoClear" type="button" hidden>إزالة الصورة</button>
       <label>التاريخ</label><input id="cDate" class="field" type="date">
       <label>الاسم الأول للتوقيع (مثال: مدير المدرسة)</label><input id="cSig1" class="field" maxlength="60" placeholder="مدير المدرسة">
       <label>الاسم الثاني للتوقيع (اختياري)</label><input id="cSig2" class="field" maxlength="60" placeholder="وكيل المدرسة">
@@ -44,7 +46,8 @@
       <div class="hint">الزر الأول بينزّل ملف PDF على جهازك وبعدها يفتح شاشة الطباعة. لو عايز الملف بس من غير طباعة اضغط الزر التاني.</div>
     </div>
     <div class="cert-wrap"><div class="cert-box" id="certBox"><div class="cert" id="cert" dir="rtl">
-      <div class="cert-in">
+      <div class="cert-in" id="certIn">
+        <img class="cert-photo" id="vPhoto" alt="">
         <img src="logo.png" alt="" class="cert-logo">
         <div class="cert-school" id="vSchool"></div>
         <div class="cert-kind" id="vKind"></div>
@@ -57,6 +60,6 @@
   </div>
 </div>
 </main>
-<script type="module" src="certificate.js?v=2"></script>
+<script type="module" src="certificate.js?v=4"></script>
 </body>
 </html>

@@ -476,7 +476,11 @@ a.work { display: block; text-decoration: none; color: inherit; }
 .cert-box { position: relative; margin: 0 auto; width: 1056px; height: 748px; }
 .cert { position: absolute; top: 0; right: 0; transform-origin: top right; }
 .cert { width: 1056px; height: 748px; max-width: none; background: #fffdf7; color: #10343a; padding: 22px; box-sizing: border-box; border: 10px solid #b8862b; outline: 3px solid #10343a; outline-offset: -22px; font-family: 'Cairo', 'Tajawal', sans-serif; }
-.cert-in { height: 100%; border: 2px solid #b8862b; padding: 26px 50px; display: flex; flex-direction: column; align-items: center; text-align: center; box-sizing: border-box; }
+.cert-in { position: relative; height: 100%; border: 2px solid #b8862b; padding: 26px 50px; display: flex; flex-direction: column; align-items: center; text-align: center; box-sizing: border-box; }
+.cert-photo { display: none; }
+.cert-in.has-photo .cert-photo { display: block; position: absolute; top: 24px; left: 70px; width: 104px; height: 104px; border-radius: 50%; object-fit: cover; border: 4px solid #b8862b; background: #fff; }
+.cert-in.has-photo .cert-logo { position: absolute; top: 28px; right: 74px; width: 96px; height: 96px; }
+.cert-in.has-photo .cert-school { margin: 34px 0 62px; }
 .cert-logo { width: 92px; height: 92px; object-fit: contain; }
 .cert-school { font-size: 26px; font-weight: 800; margin-top: 6px; }
 .cert-kind { font-size: 54px; font-weight: 800; color: #c4532f; margin: 10px 0 4px; }
