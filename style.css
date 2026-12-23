@@ -87,6 +87,7 @@ section { padding: 56px 0; position: relative; }
 .btn.glass-btn { background: var(--glass-strong); border-color: var(--glass-line); color: var(--ink); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .btn.glass-btn:hover { background: var(--glass); transform: translateY(-2px); }
 .btn.dark { background: var(--ink); color: var(--bg); }
+.btn[hidden] { display: none; }
 .btn.sm { padding: 7px 16px; font-size: 14px; }
 .btn[disabled] { opacity: .55; pointer-events: none; }
 
