@@ -1,6 +1,67 @@
 import { list, myProfile, getSettings, configured } from './db.js?v=1';
 import { $, el, mountChrome, fmtDate } from './ui.js?v=1';
 
+
+// ---- رسم الشهادة على canvas وتحويلها لملف PDF حقيقي (من غير مكتبات خارجية) ----
+const W0 = 1056, H0 = 748;
+function wrapText(ctx, text, maxW) {
+  const words = text.split(/\s+/).filter(Boolean), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
+}
+async function drawCert() {
+  const S = 2339 / W0, cv = document.createElement('canvas'); cv.width = 2339; cv.height = Math.round(H0 * S);
+  const ctx = cv.getContext('2d'); ctx.scale(S, S); ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  try { await Promise.all(['800 40px Cairo', '700 20px Cairo', '700 20px Tajawal'].map((f) => document.fonts.load(f, 'ابجد'))); } catch (e) { /* خط احتياطي */ }
+  const F = (w, px) => w + ' ' + px + 'px Cairo, Tajawal, sans-serif';
+  const txt = (id) => (document.getElementById(id).textContent || '').trim();
+  ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, W0, H0);
+  ctx.strokeStyle = '#b8862b'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, W0 - 10, H0 - 10);
+  ctx.strokeStyle = '#10343a'; ctx.lineWidth = 3; ctx.strokeRect(20.5, 20.5, W0 - 41, H0 - 41);
+  ctx.strokeStyle = '#b8862b'; ctx.lineWidth = 2; ctx.strokeRect(33, 33, W0 - 66, H0 - 66);
+  const logo = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'logo.png'; });
+  if (logo) ctx.drawImage(logo, W0 / 2 - 46, 58, 92, 92);
+  const cx = W0 / 2;
+  ctx.fillStyle = '#10343a'; ctx.font = F(800, 26); ctx.fillText(txt('vSchool'), cx, 178, 900);
+  ctx.fillStyle = '#c4532f'; ctx.font = F(800, 54); ctx.fillText(txt('vKind'), cx, 250, 900);
+  ctx.fillStyle = '#10343a'; ctx.font = F(500, 20); ctx.fillText('تمنح هذه الشهادة إلى الطالب / الطالبة', cx, 318);
+  ctx.font = F(800, 44); const nm = txt('vName'), nw = Math.min(880, Math.max(W0 * 0.5, ctx.measureText(nm).width + 80));
+  ctx.fillText(nm, cx, 380, 840);
+  ctx.fillStyle = '#b8862b'; ctx.fillRect(cx - nw / 2, 411, nw, 3);
+  ctx.fillStyle = '#10343a'; ctx.font = F(500, 24);
+  wrapText(ctx, txt('vReason'), 700).slice(0, 4).forEach((l, i) => ctx.fillText(l, cx, 470 + i * 44));
+  const fy = 640, sig = (id, x) => { const t = txt(id); if (!t) return; ctx.fillStyle = '#10343a'; ctx.fillRect(x - 115, fy, 230, 2); ctx.font = F(700, 20); ctx.fillText(t, x, fy + 28, 226); };
+  sig('vSig1', W0 - 34 - 50 - 115); sig('vSig2', 34 + 50 + 115);
+  ctx.fillStyle = '#10343a'; ctx.font = F(700, 20); ctx.fillText(txt('vDate'), cx, fy + 28);
+  return cv;
+}
+function jpegToPdf(jpeg, pw, ph) {
+  const enc = new TextEncoder(), parts = []; let len = 0; const offs = [];
+  const add = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, body) => { offs[n] = len; add(n + ' 0 obj\n'); add(body); add('\nendobj\n'); };
+  add('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+  offs[4] = len; add('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + pw + ' /Height ' + ph + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpeg.length + ' >>\nstream\n'); add(jpeg); add('\nendstream\nendobj\n');
+  const c = 'q 841.89 0 0 595.28 0 0 cm /Im0 Do Q';
+  obj(5, '<< /Length ' + c.length + ' >>\nstream\n' + c + '\nendstream');
+  const xr = len; add('xref\n0 6\n0000000000 65535 f \n');
+  for (let i = 1; i <= 5; i++) add(String(offs[i]).padStart(10, '0') + ' 00000 n \n');
+  add('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF');
+  const out = new Uint8Array(len); let o = 0; parts.forEach((b) => { out.set(b, o); o += b.length; });
+  return new Blob([out], { type: 'application/pdf' });
+}
+async function downloadPdf() {
+  const cv = await drawCert();
+  const blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.92));
+  const jpeg = new Uint8Array(await blob.arrayBuffer());
+  const pdf = jpegToPdf(jpeg, cv.width, cv.height);
+  const nm = (document.getElementById('cName').value || 'شهادة').trim().replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 40) || 'شهادة';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(pdf); a.download = 'شهادة ' + nm + '.pdf';
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+}
+
 (async () => {
   await mountChrome('');
   const p = configured ? await myProfile().catch(() => null) : null;
@@ -28,7 +89,18 @@ import { $, el, mountChrome, fmtDate } from './ui.js?v=1';
     paint();
   };
   ['cKind', 'cName', 'cReason', 'cDate', 'cSig1', 'cSig2'].forEach((id) => ($('#' + id).oninput = paint));
-  $('#cPrint').onclick = () => window.print();
+  const busy = (b, on) => { b.disabled = on; b.dataset.t = b.dataset.t || b.textContent; b.textContent = on ? 'جاري تجهيز الملف…' : b.dataset.t; };
+  $('#cPrint').onclick = async (e) => {
+    const b = e.currentTarget; busy(b, true);
+    try { await downloadPdf(); setTimeout(() => window.print(), 400); }
+    catch (err) { alert('تعذّر تجهيز ملف PDF، هتفتح شاشة الطباعة بدله.'); window.print(); }
+    busy(b, false);
+  };
+  $('#cPdf').onclick = async (e) => {
+    const b = e.currentTarget; busy(b, true);
+    try { await downloadPdf(); } catch (err) { alert('تعذّر تجهيز ملف PDF، جرّب زر الطباعة.'); }
+    busy(b, false);
+  };
   const fit = () => { const wr = document.querySelector('.cert-wrap'), box = $('#certBox'), c = $('#cert'); const k = Math.min(1, (wr.clientWidth || 1056) / 1056); box.style.width = Math.floor(1056 * k) + 'px'; box.style.height = Math.ceil(748 * k) + 'px'; c.style.transform = k < 1 ? 'scale(' + k + ')' : ''; };
   addEventListener('resize', fit); paint(); fit();
 })();
