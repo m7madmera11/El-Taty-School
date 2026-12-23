@@ -3,6 +3,14 @@
 const KEY = 'tanty-auth-v1';
 const NET = 'تعذّر الاتصال بالخادم. اتأكد من الإنترنت أو جرّب من شبكة تانية.';
 
+// محاولة تانية لو الشبكة قطعت لحظة (بس للطلبات اللي مفيهاش تكرار خطر)
+async function net(u, o, tries = 3) {
+  for (let i = 1; ; i++) {
+    try { return await fetch(u, o); }
+    catch (e) { if (i >= tries) throw e; await new Promise((r) => setTimeout(r, 700 * i)); }
+  }
+}
+
 export function createClient(url, anon) {
   url = url.replace(/\/+$/, '');
   let session = null, subs = [];
@@ -22,7 +30,7 @@ export function createClient(url, anon) {
     if (!refreshing) {
       refreshing = (async () => {
         try {
-          const r = await fetch(url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: session.refresh_token }) });
+          const r = await net(url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: session.refresh_token }) });
           const d = await r.json();
           if (r.ok && d.access_token) { session = mkSession(d); save(); emit('TOKEN_REFRESHED'); }
           else if (r.status >= 400 && r.status < 500) { session = null; save(); emit('SIGNED_OUT'); }
@@ -50,6 +58,8 @@ export function createClient(url, anon) {
     delete() { this.m = 'DELETE'; return this; }
     upsert(row, o = {}) { this.m = 'POST'; this.body = row; this.prefer.push('resolution=merge-duplicates'); if (o.onConflict) this.p.set('on_conflict', o.onConflict); return this; }
     eq(k, v) { this.p.append(k, 'eq.' + v); return this; }
+    gte(k, v) { this.p.append(k, 'gte.' + v); return this; }
+    lte(k, v) { this.p.append(k, 'lte.' + v); return this; }
     neq(k, v) { this.p.append(k, 'neq.' + v); return this; }
     or(expr) { this.p.append('or', '(' + expr + ')'); return this; }
     is(k, v) { this.p.append(k, 'is.' + v); return this; }
@@ -68,12 +78,12 @@ export function createClient(url, anon) {
       if (pref.length) h.Prefer = pref.join(',');
       if (this.isOne) h.Accept = 'application/vnd.pgrst.object+json';
       try {
-        const r = await fetch(url + '/rest/v1/' + this.t + '?' + this.p.toString(), { method: this.m, headers: await headers(h), body: this.body ? JSON.stringify(this.body) : undefined });
+        const r = await net(url + '/rest/v1/' + this.t + '?' + this.p.toString(), { method: this.m, headers: await headers(h), body: this.body ? JSON.stringify(this.body) : undefined }, this.m === 'GET' ? 3 : 1);
         const txt = await r.text(); let d = null;
         try { d = txt ? JSON.parse(txt) : null; } catch (e) { d = null; }
         if (!r.ok) { if (this.maybe && r.status === 406) return { data: null, error: null }; return { data: null, error: errOf(d, r) }; }
         return { data: d, error: null };
-      } catch (e) { offline(); return { data: null, error: { message: NET } }; }
+      } catch (e) { offline(); return { data: null, error: { message: NET + ' [' + this.m + ' ' + this.t + ']' } }; }
     }
   }
 
@@ -138,10 +148,10 @@ export function createClient(url, anon) {
         async upload(path, blob, o = {}) {
           try {
             const h = await headers({ 'Content-Type': o.contentType || blob.type || 'application/octet-stream', 'cache-control': 'max-age=' + (o.cacheControl || 3600), 'x-upsert': 'false' });
-            const r = await fetch(url + '/storage/v1/object/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/'), { method: 'POST', headers: h, body: blob });
+            const r = await net(url + '/storage/v1/object/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/'), { method: 'POST', headers: h, body: blob }, 2);
             const d = await r.json().catch(() => ({}));
             return r.ok ? { data: d, error: null } : { data: null, error: errOf(d, r) };
-          } catch (e) { offline(); return { data: null, error: { message: NET } }; }
+          } catch (e) { offline(); return { data: null, error: { message: NET + ' [رفع الصورة]' } }; }
         },
         getPublicUrl(path) { return { data: { publicUrl: url + '/storage/v1/object/public/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/') } }; },
         async remove(paths) {
