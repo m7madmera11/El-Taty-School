@@ -4,7 +4,7 @@ import { $, el, mountChrome, fmtDate } from './ui.js?v=1';
 
 // ---- رسم الشهادة على canvas وتحويلها لملف PDF حقيقي (من غير مكتبات خارجية) ----
 const W0 = 1056, H0 = 748;
-let photoSrc = '';
+let photoSrc = '', moeSrc = 'moe-logo.png';
 function wrapText(ctx, text, maxW) {
   const words = text.split(/\s+/).filter(Boolean), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
@@ -23,6 +23,18 @@ async function drawCert() {
   const photo = photoSrc ? await new Promise((res) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = photoSrc; }) : null;
   const logo = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'logo.png'; });
   const cx = W0 / 2;
+  const moe = $('#cMoeOn').checked ? await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = moeSrc; }) : null;
+  if (moe) { const k = Math.min(440 / moe.width, 440 / moe.height), w = moe.width * k, h = moe.height * k; ctx.save(); ctx.globalAlpha = 0.1; ctx.drawImage(moe, W0 / 2 - w / 2, 374 - h / 2, w, h); ctx.restore(); }
+  if ($('#cMedalOn').checked) {
+    const mx = 34 + 84 + 52, my = 200 + 52 * 0.96 + 0, u = 1.04, X = (x) => mx + (x - 50) * u, Y = (y) => 200 + y * u;
+    const poly = (c, p) => { ctx.fillStyle = c; ctx.beginPath(); p.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); ctx.closePath(); ctx.fill(); };
+    poly('#c4532f', [[32, 66], [54, 72], [40, 126], [32, 112], [18, 118]]); poly('#10343a', [[68, 66], [46, 72], [60, 126], [68, 112], [82, 118]]);
+    const pt = (r, ri) => { ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = Math.PI * i / 8 - Math.PI / 2, rr = i % 2 ? ri : r; ctx[i ? 'lineTo' : 'moveTo'](X(50) + rr * u * Math.cos(a), Y(50) + rr * u * Math.sin(a)); } ctx.closePath(); };
+    ctx.fillStyle = '#b8862b'; pt(48, 33); ctx.fill();
+    ctx.fillStyle = '#10343a'; ctx.beginPath(); ctx.arc(X(50), Y(50), 26 * u, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#fffdf7'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(X(50), Y(50), 22 * u, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#e3b54a'; pt(16, 8.5); ctx.fill();
+  }
   if (photo) {
     if (logo) ctx.drawImage(logo, W0 - 74 - 34 - 96, 34 + 28, 96, 96);
     const pr = 52, px = 34 + 70 + pr, py = 34 + 24 + pr;
@@ -91,6 +103,8 @@ async function downloadPdf() {
     $('#vSig2').parentElement.style.visibility = $('#cSig2').value.trim() ? 'visible' : 'hidden';
     $('#vSig1').parentElement.style.visibility = $('#cSig1').value.trim() ? 'visible' : 'hidden';
     const ph = $('#vPhoto'); if (photoSrc) { ph.crossOrigin = 'anonymous'; ph.src = photoSrc; } else ph.removeAttribute('src');
+    const mo = $('#vMoe'); if (mo.getAttribute('src') !== moeSrc) { mo.hidden = false; delete mo.dataset.bad; mo.src = moeSrc; }
+    mo.hidden = !$('#cMoeOn').checked || !!mo.dataset.bad; $('#vMedal').hidden = !$('#cMedalOn').checked;
     $('#certIn').classList.toggle('has-photo', !!photoSrc); $('#cPhotoClear').hidden = !photoSrc;
   };
   sel.onchange = () => {
@@ -99,6 +113,9 @@ async function downloadPdf() {
     $('#cReason').value = s.achievement_type ? 'تقديراً لتفوقه وإنجازه: ' + s.achievement_type : (s.achievements ? s.achievements.slice(0, 140) : 'تقديراً لجهوده وتفوقه');
     paint();
   };
+  $('#cMoeFile').onchange = (e) => { const f = e.target.files[0]; moeSrc = f ? URL.createObjectURL(f) : 'moe-logo.png'; if (f) $('#cMoeOn').checked = true; paint(); };
+  ['cMoeOn', 'cMedalOn'].forEach((id) => ($('#' + id).onchange = paint));
+  $('#vMoe').addEventListener('load', paint); $('#vMoe').addEventListener('error', paint);
   $('#cPhoto').onchange = (e) => { const f = e.target.files[0]; photoSrc = f ? URL.createObjectURL(f) : ''; paint(); };
   $('#cPhotoClear').onclick = () => { photoSrc = ''; $('#cPhoto').value = ''; paint(); };
   ['cKind', 'cName', 'cReason', 'cDate', 'cSig1', 'cSig2'].forEach((id) => ($('#' + id).oninput = paint));
