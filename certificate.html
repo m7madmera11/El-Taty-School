@@ -42,8 +42,10 @@
       <label><input id="cMedalOn" type="checkbox" checked> إظهار وسام التقدير (على الشمال)</label>
       <label>شعار الوزارة من جهازك (اختياري، لو مش مرفوع على الموقع)</label><input id="cMoeFile" class="field" type="file" accept="image/*">
       <label>التاريخ</label><input id="cDate" class="field" type="date">
-      <label>الاسم الأول للتوقيع (مثال: مدير المدرسة)</label><input id="cSig1" class="field" maxlength="60" placeholder="مدير المدرسة">
-      <label>الاسم الثاني للتوقيع (اختياري)</label><input id="cSig2" class="field" maxlength="60" placeholder="وكيل المدرسة">
+      <label>الاسم الأول للتوقيع</label><input id="cSig1" class="field" maxlength="60" placeholder="مثال: أ. سامي شوقي مقلد">
+      <label>المسمى الوظيفي فوق الاسم الأول</label><input id="cSig1T" class="field" maxlength="40" value="مدير المدرسة">
+      <label>الاسم الثاني للتوقيع (اختياري)</label><input id="cSig2" class="field" maxlength="60" placeholder="مثال: أ. عبد الفتاح محمد رشاد">
+      <label>المسمى الوظيفي فوق الاسم الثاني</label><input id="cSig2T" class="field" maxlength="40" value="وكيل المدرسة">
       <button class="btn clay" id="cPrint" type="button" style="margin-top:12px">تحميل PDF وطباعة</button>
       <button class="btn glass-btn" id="cPdf" type="button">تحميل PDF فقط</button>
       <div class="hint">الزر الأول بينزّل ملف PDF على جهازك وبعدها يفتح شاشة الطباعة. لو عايز الملف بس من غير طباعة اضغط الزر التاني.</div>
@@ -59,12 +61,12 @@
         <div class="cert-line">تمنح هذه الشهادة إلى الطالب / الطالبة</div>
         <div class="cert-name" id="vName"></div>
         <div class="cert-reason" id="vReason"></div>
-        <div class="cert-foot"><div class="cert-sig"><span id="vSig1"></span></div><div class="cert-date" id="vDate"></div><div class="cert-sig"><span id="vSig2"></span></div></div>
+        <div class="cert-foot"><div class="cert-sig"><small class="cert-job" id="vT1"></small><span id="vSig1"></span></div><div class="cert-date" id="vDate"></div><div class="cert-sig"><small class="cert-job" id="vT2"></small><span id="vSig2"></span></div></div>
       </div>
     </div></div></div>
   </div>
 </div>
 </main>
-<script type="module" src="certificate.js?v=7"></script>
+<script type="module" src="certificate.js?v=8"></script>
 </body>
 </html>

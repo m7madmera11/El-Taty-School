@@ -51,8 +51,8 @@ async function drawCert() {
   ctx.fillStyle = '#b8862b'; ctx.fillRect(cx - nw / 2, 411, nw, 3);
   ctx.fillStyle = '#10343a'; ctx.font = F(500, 24);
   wrapText(ctx, txt('vReason'), 700).slice(0, 4).forEach((l, i) => ctx.fillText(l, cx, 470 + i * 44));
-  const fy = 640, sig = (id, x) => { const t = txt(id); if (!t) return; ctx.fillStyle = '#10343a'; ctx.fillRect(x - 115, fy, 230, 2); ctx.font = F(700, 20); ctx.fillText(t, x, fy + 28, 226); };
-  sig('vSig1', W0 - 34 - 50 - 115); sig('vSig2', 34 + 50 + 115);
+  const fy = 640, sig = (id, tid, x) => { const t = txt(id), j = txt(tid); if (!t && !j) return; ctx.fillStyle = '#10343a'; ctx.fillRect(x - 115, fy, 230, 2); if (j) { ctx.fillStyle = '#c4532f'; ctx.font = F(800, 17); ctx.fillText(j, x, fy - 18, 226); } ctx.fillStyle = '#10343a'; ctx.font = F(700, 20); ctx.fillText(t, x, fy + 28, 226); };
+  sig('vSig1', 'vT1', W0 - 34 - 50 - 115); sig('vSig2', 'vT2', 34 + 50 + 115);
   ctx.fillStyle = '#10343a'; ctx.font = F(700, 20); ctx.fillText(txt('vDate'), cx, fy + 28);
   return cv;
 }
@@ -100,8 +100,9 @@ async function downloadPdf() {
     $('#vReason').textContent = $('#cReason').value.trim() || 'تقديراً لجهوده وتفوقه';
     $('#vDate').textContent = $('#cDate').value ? fmtDate($('#cDate').value) : '';
     $('#vSig1').textContent = $('#cSig1').value.trim(); $('#vSig2').textContent = $('#cSig2').value.trim();
-    $('#vSig2').parentElement.style.visibility = $('#cSig2').value.trim() ? 'visible' : 'hidden';
-    $('#vSig1').parentElement.style.visibility = $('#cSig1').value.trim() ? 'visible' : 'hidden';
+    $('#vT1').textContent = $('#cSig1T').value.trim(); $('#vT2').textContent = $('#cSig2T').value.trim();
+    $('#vSig2').parentElement.style.visibility = ($('#cSig2').value.trim() || $('#cSig2T').value.trim()) ? 'visible' : 'hidden';
+    $('#vSig1').parentElement.style.visibility = ($('#cSig1').value.trim() || $('#cSig1T').value.trim()) ? 'visible' : 'hidden';
     const ph = $('#vPhoto'); if (photoSrc) { ph.crossOrigin = 'anonymous'; ph.src = photoSrc; } else ph.removeAttribute('src');
     const mo = $('#vMoe'); if (mo.getAttribute('src') !== moeSrc) { mo.hidden = false; delete mo.dataset.bad; mo.src = moeSrc; }
     mo.hidden = !$('#cMoeOn').checked || !!mo.dataset.bad; $('#vMedal').hidden = !$('#cMedalOn').checked;
@@ -118,7 +119,7 @@ async function downloadPdf() {
   $('#vMoe').addEventListener('load', paint); $('#vMoe').addEventListener('error', paint);
   $('#cPhoto').onchange = (e) => { const f = e.target.files[0]; photoSrc = f ? URL.createObjectURL(f) : ''; paint(); };
   $('#cPhotoClear').onclick = () => { photoSrc = ''; $('#cPhoto').value = ''; paint(); };
-  ['cKind', 'cName', 'cReason', 'cDate', 'cSig1', 'cSig2'].forEach((id) => ($('#' + id).oninput = paint));
+  ['cKind', 'cName', 'cReason', 'cDate', 'cSig1', 'cSig2', 'cSig1T', 'cSig2T'].forEach((id) => ($('#' + id).oninput = paint));
   const busy = (b, on) => { b.disabled = on; b.dataset.t = b.dataset.t || b.textContent; b.textContent = on ? 'جاري تجهيز الملف…' : b.dataset.t; };
   $('#cPrint').onclick = async (e) => {
     const b = e.currentTarget; busy(b, true);
