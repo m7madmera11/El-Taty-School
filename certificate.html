@@ -32,11 +32,12 @@
   <div id="denied" class="glass pad noprint" hidden>الصفحة دي للمديرين والمحررين فقط. <a href="admin.html">سجّل دخولك من لوحة التحكم</a>.</div>
   <div id="tool" hidden>
     <div class="glass pad cert-form noprint">
-      <label>اختار طالب من لوحة الشرف (اختياري)</label><select id="cStudent" class="field"></select>
+      <label>الشهادة لمين؟</label><select id="cWho" class="field"><option value="s">طالب</option><option value="sf">طالبة</option><option value="p">ولي أمر</option><option value="t">معلم</option><option value="tf">معلمة</option></select>
+      <div id="cStudentBox"><label>اختار طالب من لوحة الشرف (اختياري)</label><select id="cStudent" class="field"></select></div>
       <label>نوع الشهادة</label><select id="cKind" class="field"><option>شهادة تقدير</option><option>شهادة شكر وتقدير</option><option>شهادة تفوق</option><option>شهادة مشاركة</option></select>
-      <label>اسم الطالب</label><input id="cName" class="field" maxlength="80">
+      <label id="lName">اسم الطالب</label><input id="cName" class="field" maxlength="80">
       <label>سبب منح الشهادة</label><textarea id="cReason" class="field" maxlength="300"></textarea>
-      <label>صورة الطالب (اختياري)</label><input id="cPhoto" class="field" type="file" accept="image/*">
+      <label>الصورة الشخصية (اختياري)</label><input id="cPhoto" class="field" type="file" accept="image/*">
       <button class="btn glass-btn sm" id="cPhotoClear" type="button" hidden>إزالة الصورة</button>
       <label><input id="cMoeOn" type="checkbox" checked> إظهار شعار وزارة التربية والتعليم (باهت في خلفية الشهادة)</label>
       <label><input id="cMedalOn" type="checkbox" checked> إظهار وسام التقدير (على الشمال)</label>
@@ -58,7 +59,7 @@
         <img src="logo.png" alt="" class="cert-logo">
         <div class="cert-school" id="vSchool"></div>
         <div class="cert-kind" id="vKind"></div>
-        <div class="cert-line">تمنح هذه الشهادة إلى الطالب / الطالبة</div>
+        <div class="cert-line" id="vLine">تمنح هذه الشهادة إلى الطالب</div>
         <div class="cert-name" id="vName"></div>
         <div class="cert-reason" id="vReason"></div>
         <div class="cert-foot"><div class="cert-sig"><small class="cert-job" id="vT1"></small><span id="vSig1"></span></div><div class="cert-date" id="vDate"></div><div class="cert-sig"><small class="cert-job" id="vT2"></small><span id="vSig2"></span></div></div>
@@ -67,6 +68,6 @@
   </div>
 </div>
 </main>
-<script type="module" src="certificate.js?v=8"></script>
+<script type="module" src="certificate.js?v=9"></script>
 </body>
 </html>

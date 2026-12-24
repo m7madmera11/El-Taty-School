@@ -3,6 +3,13 @@ import { $, el, mountChrome, fmtDate } from './ui.js?v=1';
 
 
 // ---- رسم الشهادة على canvas وتحويلها لملف PDF حقيقي (من غير مكتبات خارجية) ----
+const WHO = {
+  s: { line: 'تمنح هذه الشهادة إلى الطالب', name: 'اسم الطالب', reason: 'تقديراً لجهوده وتفوقه', student: true },
+  sf: { line: 'تمنح هذه الشهادة إلى الطالبة', name: 'اسم الطالبة', reason: 'تقديراً لجهودها وتفوقها', student: true },
+  p: { line: 'تمنح هذه الشهادة إلى ولي الأمر الفاضل', name: 'اسم ولي الأمر', reason: 'تقديراً لتعاونه ودعمه المستمر للمدرسة' },
+  t: { line: 'تمنح هذه الشهادة إلى الأستاذ الفاضل', name: 'اسم المعلم', reason: 'تقديراً لجهوده وعطائه المتميز' },
+  tf: { line: 'تمنح هذه الشهادة إلى الأستاذة الفاضلة', name: 'اسم المعلمة', reason: 'تقديراً لجهودها وعطائها المتميز' },
+};
 const W0 = 1056, H0 = 748;
 let photoSrc = '', moeSrc = 'moe-logo.png';
 function wrapText(ctx, text, maxW) {
@@ -45,7 +52,7 @@ async function drawCert() {
   } else if (logo) ctx.drawImage(logo, W0 / 2 - 46, 58, 92, 92);
   ctx.fillStyle = '#10343a'; ctx.font = F(800, 26); ctx.fillText(txt('vSchool'), cx, photo ? 112 : 178, photo ? 600 : 900);
   ctx.fillStyle = '#c4532f'; ctx.font = F(800, 54); ctx.fillText(txt('vKind'), cx, 250, 900);
-  ctx.fillStyle = '#10343a'; ctx.font = F(500, 20); ctx.fillText('تمنح هذه الشهادة إلى الطالب / الطالبة', cx, 318);
+  ctx.fillStyle = '#10343a'; ctx.font = F(500, 20); ctx.fillText(txt('vLine'), cx, 318);
   ctx.font = F(800, 44); const nm = txt('vName'), nw = Math.min(880, Math.max(W0 * 0.5, ctx.measureText(nm).width + 80));
   ctx.fillText(nm, cx, 380, 840);
   ctx.fillStyle = '#b8862b'; ctx.fillRect(cx - nw / 2, 411, nw, 3);
@@ -96,8 +103,11 @@ async function downloadPdf() {
   const paint = () => {
     $('#vSchool').textContent = (S && S.school && S.school.name) || 'مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية';
     $('#vKind').textContent = $('#cKind').value;
-    $('#vName').textContent = $('#cName').value.trim() || 'اسم الطالب';
-    $('#vReason').textContent = $('#cReason').value.trim() || 'تقديراً لجهوده وتفوقه';
+    const W = WHO[$('#cWho').value] || WHO.s;
+    $('#vLine').textContent = W.line; $('#lName').textContent = W.name; $('#cName').placeholder = W.name; $('#cReason').placeholder = W.reason;
+    $('#cStudentBox').hidden = !W.student;
+    $('#vName').textContent = $('#cName').value.trim() || W.name;
+    $('#vReason').textContent = $('#cReason').value.trim() || W.reason;
     $('#vDate').textContent = $('#cDate').value ? fmtDate($('#cDate').value) : '';
     $('#vSig1').textContent = $('#cSig1').value.trim(); $('#vSig2').textContent = $('#cSig2').value.trim();
     $('#vT1').textContent = $('#cSig1T').value.trim(); $('#vT2').textContent = $('#cSig2T').value.trim();
@@ -108,6 +118,7 @@ async function downloadPdf() {
     mo.hidden = !$('#cMoeOn').checked || !!mo.dataset.bad; $('#vMedal').hidden = !$('#cMedalOn').checked;
     $('#certIn').classList.toggle('has-photo', !!photoSrc); $('#cPhotoClear').hidden = !photoSrc;
   };
+  $('#cWho').onchange = () => { if (!(WHO[$('#cWho').value] || {}).student) { sel.value = ''; } paint(); };
   sel.onchange = () => {
     const s = students.find((x) => x.id === sel.value); if (!s) return;
     $('#cName').value = s.name; photoSrc = s.photo_url || ''; $('#cPhoto').value = '';
@@ -119,7 +130,7 @@ async function downloadPdf() {
   $('#vMoe').addEventListener('load', paint); $('#vMoe').addEventListener('error', paint);
   $('#cPhoto').onchange = (e) => { const f = e.target.files[0]; photoSrc = f ? URL.createObjectURL(f) : ''; paint(); };
   $('#cPhotoClear').onclick = () => { photoSrc = ''; $('#cPhoto').value = ''; paint(); };
-  ['cKind', 'cName', 'cReason', 'cDate', 'cSig1', 'cSig2', 'cSig1T', 'cSig2T'].forEach((id) => ($('#' + id).oninput = paint));
+  ['cWho', 'cKind', 'cName', 'cReason', 'cDate', 'cSig1', 'cSig2', 'cSig1T', 'cSig2T'].forEach((id) => ($('#' + id).oninput = paint));
   const busy = (b, on) => { b.disabled = on; b.dataset.t = b.dataset.t || b.textContent; b.textContent = on ? 'جاري تجهيز الملف…' : b.dataset.t; };
   $('#cPrint').onclick = async (e) => {
     const b = e.currentTarget; busy(b, true);
