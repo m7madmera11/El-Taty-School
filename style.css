@@ -152,8 +152,8 @@ section { padding: 56px 0; position: relative; }
 .principal { display: grid; grid-template-columns: 220px 1fr; gap: 26px; padding: 26px; align-items: center; }
 .principal .pic { width: 100%; aspect-ratio: 1; border-radius: 24px; overflow: hidden; background: linear-gradient(145deg, var(--ink-2), var(--ink)); display: grid; place-items: center; color: var(--bg); font-size: 72px; font-family: 'Cairo', sans-serif; font-weight: 800; }
 .principal .pic img { width: 100%; height: 100%; object-fit: cover; }
-.principal blockquote { position: relative; padding-top: 6px; white-space: pre-line; }
-.principal blockquote::before { content: '“'; font-family: 'Cairo', serif; font-size: 60px; line-height: 0; color: var(--clay); display: block; height: 22px; }
+.principal blockquote { position: relative; margin: 0; padding-top: 34px; white-space: pre-line; }
+.principal blockquote::before { content: '“'; position: absolute; top: 0; inset-inline-start: 0; font-family: 'Cairo', serif; font-size: 52px; line-height: 1; height: 34px; overflow: hidden; color: var(--clay); }
 @media (max-width: 640px) { .principal { grid-template-columns: 1fr; text-align: center; } .principal .pic { max-width: 200px; margin-inline: auto; } }
 
 /* ---- المواد ---- */
