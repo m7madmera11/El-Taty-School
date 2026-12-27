@@ -506,3 +506,90 @@ a.work { display: block; text-decoration: none; color: inherit; }
   .cert-box { width: 297mm !important; height: 210mm !important; margin: 0; }
   .cert { position: static; width: 297mm; height: 210mm; transform: none !important; }
 }
+
+/* =====================================================================
+   Liquid Glass (ستايل iOS) + إصلاحات الشكل
+   لو عايز ترجع للشكل القديم امسح من هنا لآخر الملف.
+   ===================================================================== */
+:root {
+  --glass: rgba(255, 255, 255, .34); --glass-strong: rgba(255, 255, 255, .66);
+  --glass-line: rgba(255, 255, 255, .55);
+  --radius: 28px; --radius-sm: 18px;
+  --lg-blur: blur(18px) saturate(190%) brightness(1.04);
+  /* لمعة الحواف: نور من فوق الشمال وانعكاس من تحت اليمين */
+  --lg-rim: inset 1.5px 1.5px 1px -1px rgba(255, 255, 255, .95), inset -1.5px -1.5px 1px -1px rgba(255, 255, 255, .8),
+            inset 0 0 14px rgba(255, 255, 255, .32), inset 0 0 0 .5px rgba(255, 255, 255, .5);
+  --lg-drop: 0 1px 2px rgba(16, 52, 58, .08), 0 12px 32px rgba(16, 52, 58, .14);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --orb1: rgba(210, 96, 60, .42); --orb2: rgba(29, 111, 111, .46); --orb3: rgba(217, 164, 65, .4); --orb4: rgba(107, 79, 143, .32);
+}
+:root[data-theme="dark"] {
+  --glass: rgba(40, 70, 78, .32); --glass-strong: rgba(30, 55, 62, .72); --glass-line: rgba(255, 255, 255, .13);
+  --lg-rim: inset 1.5px 1.5px 1px -1px rgba(255, 255, 255, .45), inset -1.5px -1.5px 1px -1px rgba(255, 255, 255, .25),
+            inset 0 0 14px rgba(255, 255, 255, .07), inset 0 0 0 .5px rgba(255, 255, 255, .12);
+  --lg-drop: 0 12px 34px rgba(0, 0, 0, .5);
+  --orb1: rgba(210, 96, 60, .34); --orb2: rgba(29, 140, 140, .4); --orb3: rgba(217, 164, 65, .24); --orb4: rgba(107, 79, 143, .4);
+}
+
+.glass { -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-rim), var(--lg-drop); }
+.glass::before { opacity: .65; }
+:root[data-theme="dark"] .glass::before { opacity: .22; }
+
+/* أزرار وعناصر زجاجية بتتضغط زي الآيفون */
+.btn.glass-btn, .icon-btn, .up, .filters button, .chips button, .tile i {
+  background: var(--glass-strong); box-shadow: var(--lg-rim), 0 4px 14px rgba(16, 52, 58, .1);
+  -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+}
+.btn.clay { box-shadow: inset 1.5px 1.5px 1px -1px rgba(255, 255, 255, .85), inset -1.5px -1.5px 1px -1px rgba(255, 255, 255, .5), 0 8px 22px rgba(210, 96, 60, .38); }
+.btn, .icon-btn, .tile, .filters button, .chips button, .seg button, .auth-tabs button, .links a { transition: transform .35s var(--spring), background-color .2s, color .2s, box-shadow .2s; }
+.btn:active, .icon-btn:active, .tile:active, .filters button:active, .chips button:active, .seg button:active, .auth-tabs button:active { transform: scale(.94); }
+
+/* شريط التنقل: الضبابية على طبقة خلفية عشان القايمة المنسدلة تقدر تعمل ضبابية هي كمان */
+.nav.glass { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--lg-drop); }
+.nav.glass::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: var(--glass); box-shadow: var(--lg-rim);
+  -webkit-backdrop-filter: blur(12px) saturate(200%); backdrop-filter: blur(12px) saturate(200%); }
+/* انكسار الحواف (كروم وأندرويد بس، بيتفعّل من ui.js) */
+.nav.glass.lens::after { backdrop-filter: url(#lg-lens) blur(4px) saturate(180%); }
+.links a.on, .seg button.on, .auth-tabs button.on, .filters button.on {
+  background: var(--ink); box-shadow: inset 1.5px 1.5px 1px -1px rgba(255, 255, 255, .6), 0 4px 12px rgba(16, 52, 58, .2); }
+.sheet, .picker.glass, .picker { background: var(--glass-strong); }
+.modal { background: rgba(6, 24, 28, .32); }
+.sheet { border-radius: 34px; }
+.field, .cm-form textarea, .auth-form input, .auth-form textarea { box-shadow: inset 0 1px 3px rgba(16, 52, 58, .08); }
+
+/* ---------- الإصلاحات ---------- */
+/* الهيرو كان بيبقى فاتح في الوضع الليلي والكلام الأبيض فوقه باهت */
+.hero-bg { background-color: #10343a; }
+.hero-card.glass::before { display: none; }
+/* شارة مثبّت كانت بتتكسّر */
+.pin { white-space: nowrap; flex: none; }
+.post-h > div:not(.avatar) { min-width: 0; }
+/* السنين كانت لازقة في الوظيفة */
+.tl-item small { display: block; }
+/* تبويبات الجداول */
+.seg button { white-space: nowrap; }
+@media (max-width: 420px) { .seg button { font-size: 13px; padding-inline: 4px; } }
+/* قسم الإحصائيات الفاضي */
+section:has(> .wrap > .stats:empty) { display: none; }
+.searchbar input { text-overflow: ellipsis; }
+/* اسم المدرسة في الشريط */
+.brand { flex: 1 1 auto; font-size: 14px; }
+.links a { padding-inline: 10px; font-size: 14px; }
+@media (max-width: 1180px) {
+  .burger { display: grid; }
+  .links { position: absolute; top: calc(100% + 8px); inset-inline: 0; flex-direction: column; padding: 10px; border-radius: 30px; display: none; margin: 0;
+    background: var(--glass-strong); -webkit-backdrop-filter: blur(30px) saturate(200%); backdrop-filter: blur(30px) saturate(200%);
+    box-shadow: var(--lg-rim), var(--lg-drop); max-width: 420px; margin-inline-start: auto; }
+  .links.open { display: flex; animation: lg-open .35s var(--spring); }
+  .links a { padding: 11px 18px; font-size: 16px; }
+}
+@media (max-width: 420px) { .brand { font-size: 13px; gap: 8px; } .nav { gap: 6px; } .icon-btn { width: 38px; height: 38px; } }
+@keyframes lg-open { from { opacity: 0; transform: translateY(-10px) scale(.94); } }
+/* لمين مشغّل "تقليل الشفافية" أو متصفحه مش بيدعم الضبابية */
+@media (prefers-reduced-transparency: reduce) { :root, :root[data-theme="dark"] { --glass: var(--bg); --glass-strong: var(--bg); } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav.glass::after, .links { background: var(--glass-strong); }
+}
+/* القايمة المنسدلة أوضح للقراءة */
+@media (max-width: 1180px) { .links { background: rgba(255, 255, 255, .8); } :root[data-theme="dark"] .links { background: rgba(20, 42, 48, .82); } }

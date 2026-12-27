@@ -36,6 +36,34 @@ const NAV = [
   ['gallery.html', 'المعرض'], ['library.html', 'المكتبة'], ['schedule.html', 'الجداول والتقويم'], ['works.html', 'معرض أعمال الطلاب'], ['index.html#contact', 'تواصل معنا']
 ];
 
+// انكسار "الزجاج السائل" على حواف الشريط. متصفحات كروم بس؛ سفاري مبيدعمش فلتر SVG في backdrop-filter.
+function liquidLens(node) {
+  if (!navigator.userAgentData || !window.ResizeObserver) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const make = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+  const svg = make('svg', { width: 0, height: 0, 'aria-hidden': 'true' }); svg.style.position = 'absolute';
+  const filter = make('filter', { id: 'lg-lens', x: 0, y: 0, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
+  const map = make('feImage', { x: 0, y: 0, result: 'map', preserveAspectRatio: 'none' });
+  filter.append(map, make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: 28, xChannelSelector: 'R', yChannelSelector: 'G' }));
+  svg.append(filter); document.body.append(svg);
+  new ResizeObserver(() => {
+    const w = Math.round(node.offsetWidth), h = Math.round(node.offsetHeight);
+    if (!w || !h) return;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), r = h / 2, edge = Math.min(18, r);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      // اتجاه وقوة الانحناء حسب البعد عن حافة الكبسولة
+      const cx = Math.max(r, Math.min(w - r, x + .5)), dx = x + .5 - cx, dy = y + .5 - r, d = Math.hypot(dx, dy) || 1;
+      const k = Math.max(0, Math.min(1, (d - (r - edge)) / edge)) ** 2, i = (y * w + x) * 4;
+      img.data[i] = 128 - (dx / d) * k * 127; img.data[i + 1] = 128 - (dy / d) * k * 127; img.data[i + 2] = 128; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    [filter, map].forEach((e) => { e.setAttribute('width', w); e.setAttribute('height', h); });
+    map.setAttribute('href', c.toDataURL());
+    node.classList.add('lens');
+  }).observe(node);
+}
+
 export async function mountChrome(active) {
   try {
     if (!document.querySelector('link[rel="manifest"]')) {
@@ -64,6 +92,7 @@ export async function mountChrome(active) {
   nav.append(brand, links, theme, acct, burger);
   wrap.append(nav);
   document.body.prepend(wrap);
+  liquidLens(nav);
 
   const paintAcct = async () => {
     acct.textContent = ''; const u = await currentUser();
