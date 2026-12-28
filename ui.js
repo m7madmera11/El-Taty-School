@@ -36,32 +36,109 @@ const NAV = [
   ['gallery.html', 'المعرض'], ['library.html', 'المكتبة'], ['schedule.html', 'الجداول والتقويم'], ['works.html', 'معرض أعمال الطلاب'], ['index.html#contact', 'تواصل معنا']
 ];
 
-// انكسار "الزجاج السائل" على حواف الشريط. متصفحات كروم بس؛ سفاري مبيدعمش فلتر SVG في backdrop-filter.
+// ---------- الزجاج السائل ----------
+// انكسار الحواف: متصفحات كروم بس؛ سفاري مبيدعمش فلتر SVG في backdrop-filter.
+let lensCount = 0;
 function liquidLens(node) {
   if (!navigator.userAgentData || !window.ResizeObserver) return;
   const NS = 'http://www.w3.org/2000/svg';
   const make = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+  const id = 'lg-lens-' + lensCount++;
   const svg = make('svg', { width: 0, height: 0, 'aria-hidden': 'true' }); svg.style.position = 'absolute';
-  const filter = make('filter', { id: 'lg-lens', x: 0, y: 0, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
+  const filter = make('filter', { id, x: 0, y: 0, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
   const map = make('feImage', { x: 0, y: 0, result: 'map', preserveAspectRatio: 'none' });
-  filter.append(map, make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: 28, xChannelSelector: 'R', yChannelSelector: 'G' }));
+  filter.append(map, make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: 40, xChannelSelector: 'R', yChannelSelector: 'G' }));
   svg.append(filter); document.body.append(svg);
   new ResizeObserver(() => {
     const w = Math.round(node.offsetWidth), h = Math.round(node.offsetHeight);
     if (!w || !h) return;
     const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), r = h / 2, edge = Math.min(18, r);
+    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h);
+    const r = Math.min(parseFloat(getComputedStyle(node).borderTopLeftRadius) || 24, h / 2, w / 2), edge = Math.min(24, r);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      // اتجاه وقوة الانحناء حسب البعد عن حافة الكبسولة
-      const cx = Math.max(r, Math.min(w - r, x + .5)), dx = x + .5 - cx, dy = y + .5 - r, d = Math.hypot(dx, dy) || 1;
-      const k = Math.max(0, Math.min(1, (d - (r - edge)) / edge)) ** 2, i = (y * w + x) * 4;
+      const px = x + .5, py = y + .5;
+      let dx = px - Math.max(r, Math.min(w - r, px)), dy = py - Math.max(r, Math.min(h - r, py));
+      const d = Math.hypot(dx, dy) || 1, k = Math.max(0, Math.min(1, (d - (r - edge)) / edge)) ** 2, i = (y * w + x) * 4;
       img.data[i] = 128 - (dx / d) * k * 127; img.data[i + 1] = 128 - (dy / d) * k * 127; img.data[i + 2] = 128; img.data[i + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
     [filter, map].forEach((e) => { e.setAttribute('width', w); e.setAttribute('height', h); });
     map.setAttribute('href', c.toDataURL());
+    node.style.setProperty('--lens', `url(#${id})`);
     node.classList.add('lens');
   }).observe(node);
+}
+
+let touchReady = false;
+function liquidTouch() {
+  if (touchReady) return;
+  touchReady = true;
+  let lit = null;
+  const off = () => { if (lit) lit.classList.remove('lit'); lit = null; };
+  const move = (e) => {
+    const t = e.target.closest && e.target.closest('.glass-btn, .icon-btn, .tile, .stat, .glass:not(.nav):not(.hero-card)');
+    if (t !== lit) { off(); lit = t; if (t) t.classList.add('lit'); }
+    if (!t) return;
+    const r = t.getBoundingClientRect();
+    t.style.setProperty('--mx', e.clientX - r.left + 'px'); t.style.setProperty('--my', e.clientY - r.top + 'px');
+  };
+  addEventListener('pointerdown', move, { passive: true });
+  addEventListener('pointermove', move, { passive: true });
+  addEventListener('pointercancel', off);
+  addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') off(); });
+
+  // الاختيار بينزلق ويتمطّ زي قطرة المية بين التبويبات
+  addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('.seg button, .auth-tabs button');
+    if (!b || !b.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const old = b.parentElement.querySelector('button.on');
+    if (!old || old === b) return;
+    const dx = old.getBoundingClientRect().left - b.getBoundingClientRect().left;
+    b.animate([{ transform: `translateX(${dx}px)` }, { transform: `translateX(${dx * .4}px) scale(1.25, .82)`, offset: .45 },
+      { transform: 'scale(.94, 1.08)', offset: .78 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });
+  }, true);
+}
+
+// شريط التبويبات العائم للموبايل
+const TAB_ICONS = {
+  home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',
+  posts: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 9h8M8 13h8M8 16.5h5',
+  honor: 'M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM8.5 14 7 21l5-2.5 5 2.5-1.5-7',
+  gallery: 'M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9.2h.01',
+  more: 'M6 12h.01M12 12h.01M18 12h.01'
+};
+function mountTabbar(active) {
+  const tabs = [['index.html', 'الرئيسية', 'home'], ['posts.html', 'المنشورات', 'posts'], ['honor.html', 'الشرف', 'honor'], ['gallery.html', 'المعرض', 'gallery'], ['', 'المزيد', 'more']];
+  const bar = el('nav', 'tabbar'); bar.setAttribute('aria-label', 'التنقل السريع');
+  const drop = el('i', 'tab-drop'); bar.append(drop);
+  let at = tabs.findIndex(([h]) => h === active); if (at < 0) at = 4;
+  bar.style.setProperty('--i', at);
+  const items = tabs.map(([href, label, icon], i) => {
+    const a = el(href ? 'a' : 'button', i === at ? 'on' : '');
+    if (href) a.href = href; else a.type = 'button';
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', TAB_ICONS[icon]);
+    if (icon === 'more') path.style.strokeWidth = '3';
+    svg.append(path); a.append(svg, el('span', '', label));
+    a.addEventListener('pointerdown', () => bar.style.setProperty('--i', i));
+    a.addEventListener('pointercancel', () => bar.style.setProperty('--i', at));
+    bar.append(a); return a;
+  });
+  const more = items[4];
+  more.onclick = (e) => { e.stopPropagation(); const l = document.querySelector('.links'); if (l) l.classList.toggle('open'); };
+  addEventListener('click', (e) => {
+    const l = document.querySelector('.links');
+    if (l && !e.target.closest('.links, .burger, .tabbar')) l.classList.remove('open');
+    if (!e.target.closest('.tabbar button')) bar.style.setProperty('--i', at);
+  });
+  document.body.append(bar);
+  let last = scrollY;
+  addEventListener('scroll', () => {
+    const y = Math.max(0, scrollY);
+    document.body.style.setProperty('--par', Math.min(y * .04, 70).toFixed(1));
+    if (Math.abs(y - last) < 8) return;
+    bar.classList.toggle('mini', y > last && y > 160); last = y;
+  }, { passive: true });
 }
 
 export async function mountChrome(active) {
@@ -93,6 +170,9 @@ export async function mountChrome(active) {
   wrap.append(nav);
   document.body.prepend(wrap);
   liquidLens(nav);
+  mountTabbar(active);
+  liquidTouch();
+  document.querySelectorAll('.searchbar.glass, .seg.glass, .tabbar').forEach(liquidLens);
 
   const paintAcct = async () => {
     acct.textContent = ''; const u = await currentUser();
