@@ -185,5 +185,13 @@ export function createClient(url, anon) {
       history.replaceState(null, '', location.pathname + location.search); window.__recoveryError = true;
     }
   } catch (e) { /* تجاهل */ }
-  return { from: (t) => new Q(t), auth, storage };
+  async function rpc(name, args = {}) {
+    try {
+      const r = await net(url + '/rest/v1/rpc/' + name, { method: 'POST', headers: await headers({ 'Content-Type': 'application/json' }), body: JSON.stringify(args) }, 2);
+      const txt = await r.text(); let d = null;
+      try { d = txt ? JSON.parse(txt) : null; } catch (e) { d = null; }
+      return r.ok ? { data: d, error: null } : { data: null, error: errOf(d, r) };
+    } catch (e) { offline(); return { data: null, error: { message: NET + ' [rpc ' + name + ']' } }; }
+  }
+  return { from: (t) => new Q(t), auth, storage, rpc };
 }

@@ -1,4 +1,5 @@
-import { list, myProfile, getSettings, configured } from './db.js?v=1';
+import { list, myProfile, getSettings, configured, sb, insert } from './db.js?v=1';
+import { qrCanvas } from './qr.js?v=1';
 import { $, el, mountChrome, fmtDate } from './ui.js?v=1';
 
 
@@ -12,6 +13,14 @@ const WHO = {
 };
 const W0 = 1056, H0 = 748;
 let photoSrc = '', moeSrc = 'moe-logo.png';
+// ---- رقم الشهادة والـ QR ----
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => { const a = new Uint8Array(10); crypto.getRandomValues(a); return Array.from(a, (x) => ALPHA[x % 32]).join(''); };
+const showCode = (c) => c.slice(0, 5) + '-' + c.slice(5);
+const verifyUrl = (c) => new URL('verify.html', location.href).href + '?c=' + c;
+let code = newCode(), issuedFp = '', qrFor = '', qrCv = null;
+function qrNow() { if (qrFor !== code) { qrCv = qrCanvas(verifyUrl(code), 300); qrFor = code; } return qrCv; }
+const fingerprint = () => ['cWho', 'cKind', 'cName', 'cReason', 'cDate', 'cSig1', 'cSig1T', 'cSig2', 'cSig2T'].map((i) => document.getElementById(i).value.trim()).join('|') + '|' + photoSrc;
 function wrapText(ctx, text, maxW) {
   const words = text.split(/\s+/).filter(Boolean), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
@@ -57,7 +66,9 @@ async function drawCert() {
   ctx.fillText(nm, cx, 380, 840);
   ctx.fillStyle = '#b8862b'; ctx.fillRect(cx - nw / 2, 411, nw, 3);
   ctx.fillStyle = '#10343a'; ctx.font = F(500, 24);
-  wrapText(ctx, txt('vReason'), 700).slice(0, 4).forEach((l, i) => ctx.fillText(l, cx, 470 + i * 44));
+  { const ls = wrapText(ctx, txt('vReason'), 700); if (ls.length > 2) ls[1] = ls[1].replace(/\s*\S*$/, '') + '…'; ls.slice(0, 2).forEach((l, i) => ctx.fillText(l, cx, 470 + i * 44)); }
+  ctx.drawImage(qrNow(), cx - 45, 542, 90, 90);
+  ctx.save(); ctx.direction = 'ltr'; ctx.fillStyle = '#10343a'; ctx.font = '700 11px monospace'; ctx.fillText(showCode(code), cx, 640); ctx.restore();
   const fy = 640, sig = (id, tid, x) => { const t = txt(id), j = txt(tid); if (!t && !j) return; ctx.fillStyle = '#10343a'; ctx.fillRect(x - 115, fy, 230, 2); if (j) { ctx.fillStyle = '#c4532f'; ctx.font = F(800, 17); ctx.fillText(j, x, fy - 18, 226); } ctx.fillStyle = '#10343a'; ctx.font = F(700, 20); ctx.fillText(t, x, fy + 28, 226); };
   sig('vSig1', 'vT1', W0 - 34 - 50 - 115); sig('vSig2', 'vT2', 34 + 50 + 115);
   ctx.fillStyle = '#10343a'; ctx.font = F(700, 20); ctx.fillText(txt('vDate'), cx, fy + 28);
@@ -80,14 +91,33 @@ function jpegToPdf(jpeg, pw, ph) {
   const out = new Uint8Array(len); let o = 0; parts.forEach((b) => { out.set(b, o); o += b.length; });
   return new Blob([out], { type: 'application/pdf' });
 }
+async function archive(pdf, cv) {
+  const small = document.createElement('canvas'); small.width = 1000; small.height = Math.round(cv.height * 1000 / cv.width);
+  small.getContext('2d').drawImage(cv, 0, 0, small.width, small.height);
+  const prev = await new Promise((res) => small.toBlob(res, 'image/jpeg', 0.8));
+  const bucket = sb.storage.from('media'), pp = 'certs/' + code + '.pdf', ip = 'certs/' + code + '.jpg';
+  let r = await bucket.upload(pp, pdf, { contentType: 'application/pdf', cacheControl: '31536000' }); if (r.error) throw r.error;
+  r = await bucket.upload(ip, prev, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (r.error) throw r.error;
+  const g = (id) => document.getElementById(id).value.trim();
+  await insert('certificates', { code, recipient_name: g('cName') || 'بدون اسم', who: g('cWho'), kind: g('cKind'), reason: g('cReason'), issued_on: g('cDate') || null,
+    sig1: g('cSig1'), sig1_title: g('cSig1T'), sig2: g('cSig2'), sig2_title: g('cSig2T'),
+    pdf_url: bucket.getPublicUrl(pp).data.publicUrl, preview_url: bucket.getPublicUrl(ip).data.publicUrl });
+}
 async function downloadPdf() {
+  const fp = fingerprint();
+  if (issuedFp && issuedFp !== fp) { code = newCode(); document.getElementById('cName').dispatchEvent(new Event('input')); } // شهادة جديدة = رقم جديد
   const cv = await drawCert();
   const blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.92));
   const jpeg = new Uint8Array(await blob.arrayBuffer());
   const pdf = jpegToPdf(jpeg, cv.width, cv.height);
+  let saved = true, why = '';
+  if (issuedFp !== fp) {
+    try { if (!sb) throw new Error('الموقع مش متصل بقاعدة البيانات'); await archive(pdf, cv); issuedFp = fp; } catch (e) { saved = false; why = (e && e.message) || ''; }
+  }
   const nm = (document.getElementById('cName').value || 'شهادة').trim().replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 40) || 'شهادة';
   const a = document.createElement('a'); a.href = URL.createObjectURL(pdf); a.download = 'شهادة ' + nm + '.pdf';
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  if (!saved) alert('نزلت الشهادة، بس ما اتحفظتش في أرشيف الموقع، فالـ QR اللي عليها مش هيفتح صفحة التحقق.\nالسبب: ' + why + '\nتأكد إنك شغّلت update-7.sql وإنك داخل بحساب مدير أو محرر.');
 }
 
 (async () => {
@@ -113,6 +143,7 @@ async function downloadPdf() {
     $('#vT1').textContent = $('#cSig1T').value.trim(); $('#vT2').textContent = $('#cSig2T').value.trim();
     $('#vSig2').parentElement.style.visibility = ($('#cSig2').value.trim() || $('#cSig2T').value.trim()) ? 'visible' : 'hidden';
     $('#vSig1').parentElement.style.visibility = ($('#cSig1').value.trim() || $('#cSig1T').value.trim()) ? 'visible' : 'hidden';
+    $('#vQr').src = qrNow().toDataURL(); $('#vCode').textContent = showCode(code);
     const ph = $('#vPhoto'); if (photoSrc) { ph.crossOrigin = 'anonymous'; ph.src = photoSrc; } else ph.removeAttribute('src');
     const mo = $('#vMoe'); if (mo.getAttribute('src') !== moeSrc) { mo.hidden = false; delete mo.dataset.bad; mo.src = moeSrc; }
     mo.hidden = !$('#cMoeOn').checked || !!mo.dataset.bad; $('#vMedal').hidden = !$('#cMedalOn').checked;

@@ -172,6 +172,7 @@ const SECTIONS = [
   { id: 'gallery', title: 'ألبومات المعرض', run: (b) => crud(b, albumCfg('gallery', 'ألبومات المعرض')) },
   { id: 'library', title: 'المكتبة', run: (b) => crud(b, albumCfg('library', 'ألبومات مكتبة المدرسة')) },
   { id: 'works', title: 'أعمال الطلاب', run: (b) => crud(b, { title: 'معرض أعمال الطلاب', table: 'works', order: 'created_at', desc: true, defaults: { status: 'published' }, hint: 'الأعمال اللي الطلاب بيرسلوها بتظهر هنا بعلامة 🟡 (بانتظار المراجعة). غيّر الحالة إلى "منشور" عشان تظهر للزوار، أو "مرفوض". علّم "إظهار اسم الطالب" فقط لو في موافقة على نشر الاسم.', label: (r) => ({ pending: '🟡 ', rejected: '⛔ ', published: '' }[r.status] || '') + (r.title || '(بدون عنوان)') + (r.student_name ? ' — ' + r.student_name : ''), fields: [T('title', 'عنوان العمل'), { key: 'status', label: 'الحالة', type: 'sel', options: [{ value: 'pending', label: '🟡 بانتظار المراجعة' }, { value: 'published', label: 'منشور' }, { value: 'rejected', label: 'مرفوض' }] }, { key: 'category', label: 'المجال', type: 'sel', options: [{ value: 'tech', label: 'البرمجة والتكنولوجيا' }, { value: 'art', label: 'الرسم والفنون' }, { value: 'science', label: 'الأبحاث العلمية' }, { value: 'innovation', label: 'الابتكارات' }, { value: 'literature', label: 'الأعمال الأدبية' }] }, T('student_name', 'اسم الطالب أو الفريق'), { key: 'show_name', label: 'إظهار اسم الطالب في الموقع (بعد الموافقة على النشر)', type: 'bool' }, T('grade', 'الصف'), T('school_year', 'السنة الدراسية', { ph: 'مثال: 2025/2026' }), IMG('image_url', 'صورة العمل', 'works'), A('description', 'وصف تفصيلي')] }) },
+  { id: 'certs', title: 'الشهادات الصادرة', run: renderCerts },
   { id: 'cert', title: 'منشئ الشهادات', run: (b) => { const h = el('div', 'a-head'); h.append(el('h2', '', 'منشئ الشهادات')); const c = el('div', 'glass pad'); c.append(el('p', '', 'اعمل شهادة تقدير باسم أي طالب (أو اختاره من لوحة الشرف) واطبعها أو احفظها PDF.')); const a = el('a', 'btn clay', 'فتح منشئ الشهادات'); a.href = 'certificate.html'; c.append(a); b.append(h, c); } },
   { id: 'libfiles', title: 'ملفات المكتبة', run: (b) => crud(b, { title: 'مكتبة الكتب والملفات', table: 'library_items', order: 'created_at', desc: true, hint: 'ارفع ملف PDF (حتى 20 ميجا) أو الصق رابط. اكتب الصف والمادة بنفس الشكل كل مرة عشان البحث والفلترة يشتغلوا صح.', fields: [T('title', 'عنوان الكتاب أو الملف'), { key: 'category', label: 'النوع', type: 'sel', options: [{ value: 'book', label: 'كتاب' }, { value: 'notes', label: 'ملخص / مذكرة' }, { value: 'exam', label: 'امتحان / نماذج' }, { value: 'other', label: 'أخرى' }] }, T('grade', 'الصف', { ph: 'مثال: الصف الأول الثانوي' }), T('subject', 'المادة'), A('description', 'وصف مختصر'), { key: 'file_url', label: 'ملف PDF', type: 'filelink', folder: 'library' }, IMG('cover_url', 'صورة الغلاف (اختياري)', 'library', { max: 800 })] }) },
   { id: 'news', title: 'الأخبار', run: (b) => crud(b, { title: 'أخبار وإنجازات المدرسة', table: 'news', order: 'date', fields: [T('title', 'العنوان'), A('body', 'التفاصيل'), { key: 'date', label: 'التاريخ', type: 'date' }] }) },
@@ -303,6 +304,35 @@ async function renderReports(box) {
 }
 
 // ----- رسائل التواصل
+async function renderCerts(box) {
+  const head = el('div', 'a-head'); head.append(el('h2', '', 'أرشيف الشهادات الصادرة'), Object.assign(el('a', 'btn clay sm', '+ شهادة جديدة'), { href: 'certificate.html' })); box.append(head);
+  let rows;
+  try { rows = await list('certificates', (q) => q.order('created_at', { ascending: false }).limit(300)); }
+  catch (e) { box.append(el('div', 'empty', 'تعذّر تحميل الأرشيف. اتأكد إنك شغّلت update-7.sql. (' + ((e && e.message) || '') + ')')); return; }
+  if (!rows.length) { box.append(el('div', 'empty', 'لسه ما اتصدرتش شهادات. أي شهادة تنزّلها من منشئ الشهادات بتتحفظ هنا لوحدها.')); return; }
+  const s = el('input', 'field'); s.type = 'search'; s.placeholder = 'ابحث بالاسم أو الرقم'; box.append(s);
+  const wrap = el('div'); box.append(wrap);
+  const WHO = { s: 'طالب', sf: 'طالبة', p: 'ولي أمر', t: 'معلم', tf: 'معلمة' };
+  const draw = () => {
+    wrap.textContent = ''; const q = s.value.trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06ff ]/g, '');
+    rows.filter((r) => !q || (r.recipient_name + ' ' + r.code).toLowerCase().includes(q)).forEach((r) => {
+      const d = el('details', 'a-card'), sum = el('summary', '', r.recipient_name + ' — ' + r.kind + ' (' + (WHO[r.who] || '') + ')'); d.append(sum);
+      const b = el('div', 'a-body'), vUrl = new URL('verify.html', location.href).href + '?c=' + r.code;
+      b.append(el('p', '', r.reason || ''), el('div', 'hint', 'الرقم: ' + r.code.slice(0, 5) + '-' + r.code.slice(5) + ' | ' + fmtTime(r.created_at)));
+      const a = el('div', 'a-actions');
+      const open = el('a', 'btn glass-btn sm', 'فتح PDF'); open.href = r.pdf_url; open.target = '_blank'; open.rel = 'noopener';
+      const chk = el('a', 'btn glass-btn sm', 'صفحة التحقق'); chk.href = vUrl; chk.target = '_blank'; chk.rel = 'noopener';
+      const cp = el('button', 'btn glass-btn sm', 'نسخ رابط التحقق'); cp.onclick = async () => { try { await navigator.clipboard.writeText(vUrl); toast('اتنسخ الرابط'); } catch (e) { prompt('انسخ الرابط:', vUrl); } };
+      const dl = el('button', 'btn danger sm', 'حذف'); dl.onclick = async () => {
+        if (!confirm('تحذف الشهادة؟ الـ QR الموجود على النسخ المطبوعة هيبطّل يشتغل.')) return;
+        try { const { error } = await sb.from('certificates').delete().eq('code', r.code); if (error) throw error; await removeFile(r.pdf_url); await removeFile(r.preview_url); rows = rows.filter((x) => x !== r); draw(); toast('تم الحذف'); } catch (e) { showErr(e); }
+      };
+      a.append(open, chk, cp, dl); b.append(a); d.append(b); wrap.append(d);
+    });
+  };
+  s.oninput = draw; draw();
+}
+
 async function renderMessages(box) {
   const head = el('div', 'a-head'); head.append(el('h2', '', 'رسائل وشكاوى واقتراحات الزوار')); box.append(head);
   const msgs = await list('contact_messages', (q) => q.order('created_at', { ascending: false }).limit(300));
@@ -370,7 +400,7 @@ async function renderUsers(box) {
 }
 
 // ----- نسخة احتياطية (للمدير)
-const BACKUP_TABLES = ['settings', 'profiles', 'management', 'subjects', 'teachers', 'teacher_files', 'talents', 'honor_students', 'albums', 'album_photos', 'works', 'news', 'events', 'faq', 'posts', 'post_media', 'reactions', 'comments', 'comment_reactions', 'reports', 'contact_messages', 'announcements', 'schedules'];
+const BACKUP_TABLES = ['settings', 'profiles', 'management', 'subjects', 'teachers', 'teacher_files', 'talents', 'honor_students', 'albums', 'album_photos', 'works', 'news', 'events', 'faq', 'posts', 'post_media', 'reactions', 'comments', 'comment_reactions', 'reports', 'contact_messages', 'announcements', 'schedules', 'library_items', 'work_likes', 'certificates'];
 async function readAll(t) {
   const out = []; let from = 0;
   for (;;) {
