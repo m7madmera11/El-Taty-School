@@ -1,5 +1,5 @@
 import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, youtubeId, profilesMap } from './db.js?v=1';
-import { $, el, toast, fmtTime } from './ui.js?v=1';
+import { $, el, toast, fmtTime } from './ui.js?v=2';
 
 let me = null;
 const panel = $('#panel');

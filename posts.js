@@ -1,5 +1,6 @@
 import { sb, list, insert, update, remove, profilesMap, currentUser, myProfile, onAuth, youtubeId } from './db.js?v=1';
-import { $, el, mountChrome, avatarEl, fmtTime, openLightbox, requireLogin, toast, makeModal, observeReveal } from './ui.js?v=1';
+import { $, el, icon, labeled, mountChrome, avatarEl, fmtTime, openLightbox, requireLogin, toast, makeModal, observeReveal } from './ui.js?v=2';
+document.querySelector('.sb-ic')?.append(icon('search')); { const cq = document.getElementById('clearQ'); if (cq) { cq.textContent = ''; cq.append(icon('close')); } }
 
 const PAGE = 10;
 const RX = [['like', '👍', 'أعجبني'], ['love', '❤️', 'أحببته'], ['haha', '😂', 'هاهاها'], ['wow', '😮', 'واو'], ['sad', '😢', 'أحزنني'], ['angry', '😡', 'أغضبني']];
@@ -7,7 +8,9 @@ const RXMAP = Object.fromEntries(RX.map(([k, e, l]) => [k, { e, l }]));
 const https = (u) => /^https:\/\//i.test(u || '');
 
 let loadTok = 0;
-let S, me = null, offset = 0, schoolName = '', term = '';
+let S, me = null, offset = 0, schoolName = '', term = '', cat = '', dFrom = '', dTo = '';
+const CATS = [['news', 'أخبار المدرسة'], ['announcement', 'إعلانات'], ['activity', 'أنشطة'], ['contest', 'مسابقات'], ['alert', 'تنبيهات مهمة']];
+const CATMAP = Object.fromEntries(CATS);
 const POSTS = {};          // id -> {post, media, reactions, comments (null=لسه ما اتحملتش), ccount, author, refs}
 const isEditor = () => !!me && (me.role === 'admin' || me.role === 'editor') && !me.banned;
 
@@ -16,20 +19,17 @@ async function loadMe() { me = await myProfile(); }
 (async () => {
   S = await mountChrome('posts.html'); schoolName = S.school.name;
   await loadMe();
-  const wanted = (location.hash.match(/^#post-([\w-]+)/) || [])[1];
+  buildFilters();
   await loadPage();
-  if (wanted && !POSTS[wanted]) {
-    const one = await list('posts', (q) => q.eq('id', wanted));
-    if (one[0]) { const frag = await buildPosts(one); frag.forEach((n) => $('#feed').prepend(n)); }
-  }
-  if (wanted && POSTS[wanted]) setTimeout(() => POSTS[wanted].refs.root.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
+  const wanted = (location.hash.match(/^#post-([\w-]+)/) || [])[1];
+  if (wanted) setTimeout(() => showPost(wanted), 100);
+  addEventListener('hashchange', () => { const w = (location.hash.match(/^#post-([\w-]+)/) || [])[1]; if (w) showPost(w); });
   $('#more').onclick = loadPage;
   const qi = $('#q'); let tm = null;
   const run = () => {
     const v = qi.value.trim().replace(/[,()*%\\"']/g, ' ').replace(/\s+/g, ' ').trim();
     if (v === term) return;
-    term = v; offset = 0; $('#feed').textContent = ''; $('#more').hidden = true; $('#clearQ').hidden = !term;
-    Object.keys(POSTS).forEach((k) => delete POSTS[k]); loadPage();
+    term = v; $('#clearQ').hidden = !term; reload();
   };
   qi.oninput = () => { clearTimeout(tm); tm = setTimeout(run, 350); };
   qi.form.onsubmit = (e) => { e.preventDefault(); clearTimeout(tm); run(); };
@@ -38,16 +38,38 @@ async function loadMe() { me = await myProfile(); }
   observeReveal();
 })();
 
+function reload() {
+  offset = 0; $('#feed').textContent = ''; $('#more').hidden = true;
+  Object.keys(POSTS).forEach((k) => delete POSTS[k]); loadPage();
+}
+function buildFilters() {
+  const box = $('#cats');
+  [['', 'الكل'], ...CATS].forEach(([v, t]) => { const b = el('button', v === cat ? 'on' : '', t); b.type = 'button'; b.dataset.v = v; b.onclick = () => { cat = v; [...box.children].forEach((x) => x.classList.toggle('on', x.dataset.v === v)); reload(); }; box.append(b); });
+  const sync = () => { $('#dClear').hidden = !(dFrom || dTo); reload(); };
+  $('#dFrom').onchange = (e) => { dFrom = e.target.value; sync(); };
+  $('#dTo').onchange = (e) => { dTo = e.target.value; sync(); };
+  $('#dClear').onclick = () => { dFrom = dTo = ''; $('#dFrom').value = $('#dTo').value = ''; sync(); };
+}
+// بيعرض منشور معيّن (من رابط أو من المنشورات ذات الصلة) حتى لو مش في الصفحة الحالية
+async function showPost(id) {
+  if (!POSTS[id]) {
+    const one = await list('posts', (q) => q.eq('id', id));
+    if (!one[0]) { toast('المنشور غير موجود'); return; }
+    const frag = await buildPosts(one); frag.forEach((n) => $('#feed').prepend(n));
+  }
+  if (POSTS[id]) POSTS[id].refs.root.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 async function loadPage() {
   const my = ++loadTok, t = term;
-  const rows = await list('posts', (q) => { if (t) q = q.or(['title', 'topic', 'body'].map((c) => c + '.ilike.*' + t + '*').join(',')); return q.order('pinned', { ascending: false }).order('created_at', { ascending: false }).range(offset, offset + PAGE - 1); });
+  const rows = await list('posts', (q) => { if (cat) q = q.eq('category', cat); if (dFrom) q = q.gte('created_at', dFrom + 'T00:00:00'); if (dTo) q = q.lte('created_at', dTo + 'T23:59:59'); if (t) q = q.or(['title', 'topic', 'body'].map((c) => c + '.ilike.*' + t + '*').join(',')); return q.order('pinned', { ascending: false }).order('created_at', { ascending: false }).range(offset, offset + PAGE - 1); });
   if (my !== loadTok) return;
   const first = offset === 0;
   offset += rows.length;
   const nodes = await buildPosts(rows);
   if (my !== loadTok) return;
   const feed = $('#feed');
-  if (!rows.length && first) feed.append(el('div', 'empty glass', t ? 'لا توجد منشورات مطابقة لبحثك' : 'لا توجد منشورات بعد'));
+  if (!rows.length && first) feed.append(el('div', 'empty glass', (t || cat || dFrom || dTo) ? 'لا توجد منشورات مطابقة' : 'لا توجد منشورات بعد'));
   nodes.forEach((n) => feed.append(n));
   $('#more').hidden = rows.length < PAGE;
   observeReveal(feed);
@@ -74,12 +96,14 @@ function renderPost(P) {
   const root = el('article', 'post glass reveal'); root.id = 'post-' + p.id; R.root = root;
 
   const h = el('div', 'post-h');
-  const av = P.author ? avatarEl(P.author.name, P.author.avatar_url) : (() => { const a = el('div', 'avatar'); const i = el('img'); i.src = 'logo.png'; i.alt = ''; a.append(i); return a; })();
+  const av = P.author ? avatarEl(P.author.name, P.author.avatar_url) : (() => { const a = el('div', 'avatar'); const i = el('img'); i.src = 'logo-256.png'; i.alt = ''; a.append(i); return a; })();
   const who = el('div'); who.append(el('b', '', (P.author && P.author.name) || schoolName), el('small', '', fmtTime(p.created_at)));
-  h.append(av, who); if (p.pinned) h.append(el('span', 'pin', '📌 مثبّت'));
+  if (p.updated_at && new Date(p.updated_at) - new Date(p.created_at) > 120000) who.append(el('small', 'upd', 'آخر تحديث: ' + fmtTime(p.updated_at)));
+  h.append(av, who); if (p.pinned) h.append(labeled(el('span', 'pin'), 'pin', 'مثبّت'));
   root.append(h);
 
   const b = el('div', 'post-b');
+  if (CATMAP[p.category]) b.append(el('span', 'chip cat cat-' + p.category, CATMAP[p.category]));
   if (p.topic) b.append(el('span', 'chip topic', p.topic));
   if (p.title) b.append(el('h3', '', p.title));
   if (p.body) b.append(el('p', '', p.body));
@@ -122,12 +146,22 @@ function renderPost(P) {
   wrap.addEventListener('mouseleave', () => { clearTimeout(hov); picker.classList.remove('on'); });
   document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) picker.classList.remove('on'); });
 
-  const cb = el('button', 'act', '💬 تعليق'); cb.onclick = () => toggleComments(P, true);
-  const sh = el('button', 'act', '↗ مشاركة'); sh.onclick = () => share(P);
+  const cb = labeled(el('button', 'act'), 'chat', 'تعليق'); cb.onclick = () => toggleComments(P, true);
+  const sh = labeled(el('button', 'act'), 'share', 'مشاركة'); sh.onclick = () => share(P);
   acts.append(wrap, cb, sh); root.append(acts);
 
   const box = el('div', 'comments'); box.hidden = true; R.box = box; root.append(box);
   paintReactions(P);
+  const rel = el('details', 'related'); rel.append(el('summary', '', 'منشورات ذات صلة'));
+  const relBox = el('div', 'rel-list'); rel.append(relBox); let relLoaded = false;
+  rel.addEventListener('toggle', async () => {
+    if (!rel.open || relLoaded) return; relLoaded = true; relBox.textContent = 'جاري التحميل...';
+    const rows = await list('posts', (q) => q.eq('category', p.category || 'news').neq('id', p.id).order('created_at', { ascending: false }).limit(3));
+    relBox.textContent = '';
+    if (!rows.length) relBox.append(el('small', '', 'لا توجد منشورات ذات صلة'));
+    rows.forEach((r) => { const a = el('a', '', r.title || r.topic || 'منشور'); a.href = 'posts.html#post-' + r.id; a.onclick = (e) => { e.preventDefault(); history.replaceState(null, '', '#post-' + r.id); showPost(r.id); }; relBox.append(a); });
+  });
+  root.append(rel);
   return root;
 }
 
@@ -147,7 +181,7 @@ function paintReactions(P) {
   R.rx.hidden = !top.length;
   R.cm.textContent = P.ccount ? P.ccount + ' تعليق' : '';
   R.btn.className = 'act' + (mine ? ' mine r-' + mine.type : '');
-  R.btn.textContent = mine ? RXMAP[mine.type].e + ' ' + RXMAP[mine.type].l : '👍 إعجاب';
+  if (mine) R.btn.textContent = RXMAP[mine.type].e + ' ' + RXMAP[mine.type].l; else labeled(R.btn, 'like', 'إعجاب');
 }
 
 async function react(P, type) {
@@ -242,7 +276,7 @@ async function addComment(P, body, parentId) {
     const row = await insert('comments', { post_id: P.post.id, user_id: u.id, parent_id: parentId, body: body.slice(0, 1000) });
     P.comments.push(row); P.profiles[u.id] = me || { name: 'أنا' }; P.ccount++;
     paintComments(P); paintReactions(P); return true;
-  } catch (e) { toast(me && me.banned ? 'حسابك محظور من التعليق' : 'تعذّر نشر التعليق'); return false; }
+  } catch (e) { toast(me && me.banned ? 'حسابك محظور من التعليق' : /too many/i.test((e && e.message) || '') ? 'بتعلّق بسرعة. استنى شوية وجرّب تاني' : /duplicate/i.test((e && e.message) || '') ? 'كتبت نفس التعليق قبل كده' : 'تعذّر نشر التعليق'); return false; }
 }
 
 function editComment(P, c, bub) {

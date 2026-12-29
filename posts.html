@@ -18,7 +18,7 @@
 <meta property="og:image" content="https://m7madmera11.github.io/El-Taty-School/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
@@ -28,11 +28,13 @@
   <h1 id="title">المنشورات</h1><p id="sub">آخر ما نشرته المدرسة. تقدر تتفاعل وتعلّق بعد ما تسجّل حساب.</p>
 </div>
 <div class="wrap" style="padding-bottom:30px">
-<form class="searchbar glass" role="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="ابحث في المنشورات (العنوان أو الموضوع أو النص)" autocomplete="off" enterkeyhint="search"><button type="button" id="clearQ" class="icon-btn" aria-label="مسح البحث" hidden>✕</button></form>
+<form class="searchbar glass" role="search"><span class="sb-ic" aria-hidden="true"></span><input id="q" type="search" placeholder="ابحث في المنشورات (العنوان أو الموضوع أو النص)" autocomplete="off" enterkeyhint="search"><button type="button" id="clearQ" class="icon-btn" aria-label="مسح البحث" hidden>✕</button></form>
+<div class="chips" id="cats" role="group" aria-label="تصنيف المنشورات"></div>
+<div class="datebar" id="dateBar"><label>من <input type="date" id="dFrom" class="field"></label><label>إلى <input type="date" id="dTo" class="field"></label><button type="button" class="btn glass-btn sm" id="dClear" hidden>مسح التاريخ</button></div>
 <div class="feed" id="feed"></div>
 <div class="loadmore"><button class="btn glass-btn" id="more" hidden>عرض المزيد</button></div>
 </div>
 </main>
-<script type="module" src="posts.js?v=1"></script>
+<script type="module" src="posts.js?v=4"></script>
 </body>
 </html>

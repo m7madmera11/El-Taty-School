@@ -1,5 +1,5 @@
 import { list } from './db.js?v=1';
-import { $, el, mountChrome, openLightbox, observeReveal } from './ui.js?v=1';
+import { $, el, icon, mountChrome, openLightbox, observeReveal } from './ui.js?v=2';
 
 (async () => {
   await mountChrome('gallery.html');
@@ -12,7 +12,7 @@ import { $, el, mountChrome, openLightbox, observeReveal } from './ui.js?v=1';
   albums.forEach((al) => {
     const ph = photos.filter((p) => p.album_id === al.id), cv = al.cover_url || (ph[0] && ph[0].url);
     const a = el('a', 'album glass reveal'); a.href = 'gallery.html?a=' + al.id;
-    const cover = el('div', 'cover'); if (cv) { const i = el('img'); i.src = cv; i.alt = ''; i.loading = 'lazy'; cover.append(i); } else cover.textContent = '🖼';
+    const cover = el('div', 'cover'); if (cv) { const i = el('img'); i.src = cv; i.alt = ''; i.loading = 'lazy'; cover.append(i); } else cover.append(icon('photo'));
     const info = el('div', 'info'); info.append(el('h3', '', al.title || 'ألبوم')); if (al.description) info.append(el('p', '', al.description)); info.append(el('small', '', ph.length + ' صورة'));
     a.append(cover, info); box.append(a);
   });

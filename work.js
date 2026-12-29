@@ -1,5 +1,5 @@
 import { list, sb, currentUser } from './db.js?v=1';
-import { $, el, mountChrome, openLightbox, requireLogin, toast, fmtDate } from './ui.js?v=1';
+import { $, el, icon, labeled, mountChrome, openLightbox, requireLogin, toast, fmtDate } from './ui.js?v=2';
 
 const CATMAP = { tech: 'البرمجة والتكنولوجيا', art: 'الرسم والفنون', science: 'الأبحاث العلمية', innovation: 'الابتكارات', literature: 'الأعمال الأدبية' };
 (async () => {
@@ -18,7 +18,7 @@ const CATMAP = { tech: 'البرمجة والتكنولوجيا', art: 'الرس
 
   let likes = await list('work_likes', (q) => q.eq('work_id', w.id)), me = await currentUser().catch(() => null);
   const row = el('div', 'wp-actions'), lk = el('button', 'btn glass-btn like-btn'), sh = el('button', 'btn glass-btn', 'مشاركة');
-  const paint = () => { const liked = me && likes.some((l) => l.user_id === me.id); lk.textContent = (liked ? '♥ ' : '♡ ') + likes.length; lk.classList.toggle('on', !!liked); lk.setAttribute('aria-pressed', liked ? 'true' : 'false'); };
+  const paint = () => { const liked = me && likes.some((l) => l.user_id === me.id); labeled(lk, 'heart', String(likes.length)); lk.firstChild.classList.toggle('fill', !!liked); lk.classList.toggle('on', !!liked); lk.setAttribute('aria-pressed', liked ? 'true' : 'false'); };
   lk.onclick = async () => {
     if (w.status !== 'published') { toast('الإعجاب متاح بعد نشر العمل'); return; }
     const u = await requireLogin('سجّل دخولك عشان تعمل إعجاب'); if (!u) return; me = u;

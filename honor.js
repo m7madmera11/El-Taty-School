@@ -1,5 +1,5 @@
 import { list } from './db.js?v=1';
-import { $, el, mountChrome, avatarEl, observeReveal, makeModal, openLightbox, toast } from './ui.js?v=1';
+import { $, el, icon, mountChrome, avatarEl, observeReveal, makeModal, openLightbox, toast } from './ui.js?v=2';
 
 (async () => {
   await mountChrome('honor.html');
@@ -22,7 +22,7 @@ import { $, el, mountChrome, avatarEl, observeReveal, makeModal, openLightbox, t
   const openStudent = (s) => {
     if (!M) { M = makeModal(''); M.s.classList.add('student'); M.m.addEventListener('closed', () => { if (/^#s=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }); }
     [...M.s.children].forEach((c) => { if (!c.classList.contains('x') && c !== M.h) c.remove(); });
-    M.h.textContent = (s.is_top ? '★ ' : '') + s.name;
+    M.h.textContent = ''; if (s.is_top) M.h.append(icon('star', 'gold')); M.h.append(document.createTextNode(s.name));
     const top = el('div', 'st-top'); top.append(avatarEl(s.name, s.photo_url, 'big'));
     const chips = el('div', 'chips-row');
     const t = talentOf(s);
@@ -42,7 +42,7 @@ import { $, el, mountChrome, avatarEl, observeReveal, makeModal, openLightbox, t
 
   const card = (s, showTalent) => {
     const c = el('div', 'honor glass reveal'); c.tabIndex = 0; c.setAttribute('role', 'button'); c.append(avatarEl(s.name, s.photo_url, ''));
-    c.append(el('b', '', (s.is_top ? '★ ' : '') + s.name));
+    { const b = el('b'); if (s.is_top) b.append(icon('star', 'gold')); b.append(document.createTextNode(s.name)); c.append(b); }
     if (s.grade) c.append(el('small', '', s.grade));
     if (s.school_year) c.append(el('small', '', s.school_year));
     const t = talentOf(s);

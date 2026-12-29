@@ -1,5 +1,5 @@
 import { sb } from './db.js?v=1';
-import { $, el, mountChrome, fmtDate } from './ui.js?v=1';
+import { $, el, mountChrome, fmtDate } from './ui.js?v=2';
 import { safeUrl } from './defaults.js?v=1';
 
 const WHO = { s: 'الطالب', sf: 'الطالبة', p: 'ولي الأمر', t: 'الأستاذ', tf: 'الأستاذة' };

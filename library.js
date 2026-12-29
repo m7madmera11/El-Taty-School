@@ -1,5 +1,5 @@
 import { list } from './db.js?v=1';
-import { $, el, mountChrome, makeModal, observeReveal, fmtDate } from './ui.js?v=1';
+import { $, el, icon, mountChrome, makeModal, observeReveal, fmtDate } from './ui.js?v=2';
 import { safeUrl } from './defaults.js?v=1';
 
 const CATS = [['book', 'كتب'], ['notes', 'ملخصات ومذكرات'], ['exam', 'امتحانات ونماذج'], ['other', 'أخرى']];
@@ -25,7 +25,7 @@ const CATMAP = Object.fromEntries(CATS);
     rows.forEach((r) => {
       const c = el('article', 'lib-card glass reveal'), url = safeUrl(r.file_url);
       const top = el('div', 'lib-top');
-      if (r.cover_url) { const i = el('img'); i.src = r.cover_url; i.alt = r.title; i.loading = 'lazy'; top.append(i); } else top.append(el('div', 'lib-ic', r.category === 'exam' ? '📝' : r.category === 'notes' ? '📒' : '📘'));
+      if (r.cover_url) { const i = el('img'); i.src = r.cover_url; i.alt = r.title; i.loading = 'lazy'; top.append(i); } else top.append((() => { const d = el('div', 'lib-ic'); d.append(icon(r.category === 'exam' ? 'doc' : 'book')); return d; })());
       const t = el('div'); const h = el('h3', '', r.title);
       if (Date.now() - new Date(r.created_at).getTime() < NEW) h.append(el('span', 'new', 'جديد'));
       t.append(h); const m = el('div', 'chips-row'); [CATMAP[r.category], r.grade, r.subject].filter(Boolean).forEach((x) => m.append(el('span', 'chip', x))); t.append(m); top.append(t); c.append(top);

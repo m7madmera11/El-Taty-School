@@ -1,5 +1,5 @@
 import { list, sb, currentUser, uploadFile } from './db.js?v=1';
-import { $, el, mountChrome, makeModal, observeReveal, requireLogin, toast } from './ui.js?v=1';
+import { $, el, icon, labeled, mountChrome, makeModal, observeReveal, requireLogin, toast } from './ui.js?v=2';
 
 export const CATS = [['tech', 'البرمجة والتكنولوجيا'], ['art', 'الرسم والفنون'], ['science', 'الأبحاث العلمية'], ['innovation', 'الابتكارات'], ['literature', 'الأعمال الأدبية']];
 const CATMAP = Object.fromEntries(CATS);
@@ -30,7 +30,7 @@ const CATMAP = Object.fromEntries(CATS);
       const who = [w.show_name ? w.student_name : '', w.grade].filter(Boolean).join(' - ');
       if (who) info.append(el('small', '', who));
       const meta = el('div', 'wmeta');
-      meta.append(el('span', 'chip', CATMAP[w.category] || ''), el('span', 'wlikes', '♥ ' + (count[w.id] || 0)));
+      meta.append(el('span', 'chip', CATMAP[w.category] || ''), labeled(el('span', 'wlikes'), 'heart', String(count[w.id] || 0)));
       if (w.status === 'pending') meta.append(el('span', 'chip warn', 'بانتظار المراجعة'));
       if (w.status === 'rejected') meta.append(el('span', 'chip warn', 'مرفوض'));
       info.append(meta); c.append(img, info); box.append(c);

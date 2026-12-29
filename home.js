@@ -1,5 +1,5 @@
 import { list, profilesMap, sb } from './db.js?v=1';
-import { $, el, mountChrome, makeModal, avatarEl, fmtDate, COLORS, observeReveal } from './ui.js?v=1';
+import { $, el, icon, labeled, mountChrome, makeModal, avatarEl, fmtDate, COLORS, observeReveal } from './ui.js?v=2';
 
 const ICONS = ['ع', 'E', 'F', '⚗', 'ت', '∑', '‹›', 'ف'];
 const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, '').replace(/^ال/, '');
@@ -38,8 +38,8 @@ const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا'
 
   // ---- اختصارات
   const tiles = $('#tiles');
-  [['📰', 'المنشورات', 'posts.html'], ['🏅', 'لوحة الشرف', 'honor.html'], ['🖼', 'المعرض', 'gallery.html'], ['🎨', 'أعمال الطلاب', 'works.html'], ['🗓', 'الجداول والتقويم', 'schedule.html'], ['📚', 'المواد والمعلمون', '#subjects'], ['❓', 'أسئلة شائعة', 'faq.html'], ['👤', 'الإدارة', '#management'], ['📖', 'المكتبة', '#library'], ['☎', 'تواصل معنا', '#contact']].forEach(([ic, t, h2]) => {
-    const a = el('a', 'tile glass reveal'); a.href = h2; a.append(Object.assign(el('i'), { textContent: ic }), el('span', '', t)); tiles.append(a);
+  [['news', 'المنشورات', 'posts.html'], ['star', 'لوحة الشرف', 'honor.html'], ['photo', 'المعرض', 'gallery.html'], ['spark', 'أعمال الطلاب', 'works.html'], ['cal', 'الجداول والتقويم', 'schedule.html'], ['cap', 'المواد والمعلمون', '#subjects'], ['help', 'أسئلة شائعة', 'faq.html'], ['user', 'الإدارة', '#management'], ['shelf', 'المكتبة', '#library'], ['phone', 'تواصل معنا', '#contact']].forEach(([ic, t, h2]) => {
+    const a = el('a', 'tile glass reveal'); a.href = h2; const ib = el('i'); ib.append(icon(ic)); a.append(ib, el('span', '', t)); tiles.append(a);
   });
 
   // ---- أحدث المنشورات
@@ -49,7 +49,7 @@ const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا'
   posts.forEach((p) => {
     const a = el('a', 'album glass reveal'); a.href = 'posts.html#post-' + p.id;
     const img = media.find((x) => x.post_id === p.id && x.kind === 'image');
-    const cover = el('div', 'cover'); if (img) { const i = el('img'); i.src = img.url; i.alt = ''; i.loading = 'lazy'; cover.append(i); } else cover.textContent = '📰';
+    const cover = el('div', 'cover'); if (img) { const i = el('img'); i.src = img.url; i.alt = ''; i.loading = 'lazy'; cover.append(i); } else cover.append(icon('news'));
     const info = el('div', 'info'); info.append(el('h3', '', p.title || 'منشور'), el('p', '', (p.body || '').slice(0, 110)), el('small', '', fmtDate(p.created_at)));
     a.append(cover, info); lp.append(a);
   });
@@ -73,14 +73,14 @@ const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا'
     const info = el('div'); info.append(el('span', 'chip', pr.role || 'مدير المدرسة'), el('h3', '', pr.name));
     if (pr.bio) info.append(el('p', '', pr.bio));
     if (pr.word) { info.append(Object.assign(el('h4', '', 'كلمة مدير المدرسة'), { style: 'margin-top:12px' }), el('blockquote', '', pr.word)); }
-    if (pr.phone) { const t = el('a', 'btn glass-btn sm', '☎ ' + pr.phone); t.href = 'tel:' + pr.phone.replace(/[^\d+]/g, ''); t.style.marginTop = '10px'; info.append(t); }
+    if (pr.phone) { const t = labeled(el('a', 'btn glass-btn sm'), 'phone', pr.phone); t.href = 'tel:' + pr.phone.replace(/[^\d+]/g, ''); t.style.marginTop = '10px'; info.append(t); }
     c.append(pic, info); pbox.append(c);
   } else pbox.append(el('div', 'empty glass', 'سيتم إضافة بيانات مدير المدرسة قريباً'));
   const sl = $('#staffList');
   mgmt.filter((x) => x.kind === 'staff' && x.name).forEach((x) => {
     const c = el('div', 'person glass reveal'), b = el('div'); b.append(el('b', '', x.name));
     if (x.role) b.append(el('small', '', x.role)); if (x.bio) b.append(el('small', '', x.bio));
-    if (x.phone) { const t = el('a', 'chip', '☎ ' + x.phone); t.href = 'tel:' + x.phone.replace(/[^\d+]/g, ''); t.style.textDecoration = 'none'; b.append(t); }
+    if (x.phone) { const t = labeled(el('a', 'chip'), 'phone', x.phone); t.href = 'tel:' + x.phone.replace(/[^\d+]/g, ''); t.style.textDecoration = 'none'; b.append(t); }
     c.append(avatarEl(x.name, x.photo_url), b); sl.append(c);
   });
 
@@ -121,7 +121,7 @@ const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا'
   galAl.forEach((al) => {
     const ph = galPh.filter((p) => p.album_id === al.id), cv = al.cover_url || (ph[0] && ph[0].url);
     const a = el('a', 'album glass reveal'); a.href = 'gallery.html?a=' + al.id;
-    const cover = el('div', 'cover'); if (cv) { const i = el('img'); i.src = cv; i.alt = ''; i.loading = 'lazy'; cover.append(i); } else cover.textContent = '🖼';
+    const cover = el('div', 'cover'); if (cv) { const i = el('img'); i.src = cv; i.alt = ''; i.loading = 'lazy'; cover.append(i); } else cover.append(icon('photo'));
     const info = el('div', 'info'); info.append(el('h3', '', al.title || 'ألبوم'), el('small', '', ph.length + ' صورة'));
     a.append(cover, info); ga.append(a);
   });
@@ -129,7 +129,7 @@ const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا'
   if (!works.length) wl.append(el('div', 'empty glass', 'سيتم عرض أعمال الطلاب قريباً'));
   works.forEach((w) => {
     const a = el('a', 'album glass reveal'); a.href = 'works.html';
-    const cover = el('div', 'cover'); if (w.image_url) { const i = el('img'); i.src = w.image_url; i.alt = w.title || ''; i.loading = 'lazy'; cover.append(i); } else cover.textContent = '🎨';
+    const cover = el('div', 'cover'); if (w.image_url) { const i = el('img'); i.src = w.image_url; i.alt = w.title || ''; i.loading = 'lazy'; cover.append(i); } else cover.append(icon('spark'));
     const info = el('div', 'info'); info.append(el('h3', '', w.title || 'عمل'), el('small', '', [w.student_name, w.grade].filter(Boolean).join(' - ')));
     a.append(cover, info); wl.append(a);
   });
@@ -138,7 +138,7 @@ const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا'
   albums.forEach((al) => {
     const ph = lphotos.filter((p) => p.album_id === al.id), cv = al.cover_url || (ph[0] && ph[0].url);
     const a = el('a', 'album glass reveal'); a.href = 'gallery.html?a=' + al.id;
-    const cover = el('div', 'cover'); if (cv) { const i = el('img'); i.src = cv; i.alt = ''; i.loading = 'lazy'; cover.append(i); } else cover.textContent = '📚';
+    const cover = el('div', 'cover'); if (cv) { const i = el('img'); i.src = cv; i.alt = ''; i.loading = 'lazy'; cover.append(i); } else cover.append(icon('book'));
     const info = el('div', 'info'); info.append(el('h3', '', al.title || 'ألبوم')); if (al.description) info.append(el('p', '', al.description)); info.append(el('small', '', ph.length + ' صورة'));
     a.append(cover, info); la.append(a);
   });
