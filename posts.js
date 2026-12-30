@@ -1,5 +1,5 @@
 import { sb, list, insert, update, remove, profilesMap, currentUser, myProfile, onAuth, youtubeId } from './db.js?v=2';
-import { $, el, icon, labeled, mountChrome, avatarEl, fmtTime, openLightbox, requireLogin, toast, makeModal, observeReveal } from './ui.js?v=6';
+import { $, el, icon, labeled, mountChrome, avatarEl, fmtTime, openLightbox, requireLogin, toast, makeModal, observeReveal } from './ui.js?v=7';
 document.querySelector('.sb-ic')?.append(icon('search')); { const cq = document.getElementById('clearQ'); if (cq) { cq.textContent = ''; cq.append(icon('close')); } }
 
 const PAGE = 10;

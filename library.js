@@ -1,5 +1,5 @@
 import { list } from './db.js?v=2';
-import { $, el, icon, mountChrome, makeModal, observeReveal, fmtDate } from './ui.js?v=6';
+import { $, el, icon, mountChrome, makeModal, observeReveal, fmtDate } from './ui.js?v=7';
 import { safeUrl } from './defaults.js?v=1';
 
 const CATS = [['book', 'كتب'], ['notes', 'ملخصات ومذكرات'], ['exam', 'امتحانات ونماذج'], ['other', 'أخرى']];

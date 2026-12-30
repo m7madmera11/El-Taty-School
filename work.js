@@ -1,5 +1,5 @@
 import { list, sb, currentUser } from './db.js?v=2';
-import { $, el, icon, labeled, mountChrome, openLightbox, requireLogin, toast, fmtDate } from './ui.js?v=6';
+import { $, el, icon, labeled, mountChrome, openLightbox, requireLogin, toast, fmtDate } from './ui.js?v=7';
 
 const CATMAP = { tech: 'البرمجة والتكنولوجيا', art: 'الرسم والفنون', science: 'الأبحاث العلمية', innovation: 'الابتكارات', literature: 'الأعمال الأدبية' };
 (async () => {

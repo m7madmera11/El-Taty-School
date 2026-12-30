@@ -1,5 +1,5 @@
 import { list, profilesMap, sb } from './db.js?v=2';
-import { $, el, icon, labeled, mountChrome, makeModal, avatarEl, fmtDate, COLORS, observeReveal } from './ui.js?v=6';
+import { $, el, icon, labeled, mountChrome, makeModal, avatarEl, fmtDate, COLORS, observeReveal } from './ui.js?v=7';
 
 const ICONS = ['ع', 'E', 'F', '⚗', 'ت', '∑', '‹›', 'ف'];
 const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, '').replace(/^ال/, '');
@@ -101,7 +101,7 @@ const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا'
         top.append(avatarEl(t.name, t.photo_url), inf); c.append(top);
         if (t.bio) c.append(el('p', '', t.bio));
         const fs = files.filter((f) => f.teacher_id === t.id && f.url);
-        if (fs.length) { const w = el('div', 'files'); fs.forEach((f) => { const a = el('a', '', (f.kind === 'pdf' ? '📄 ' : '🔗 ') + (f.title || 'ملف')); a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; w.append(a); }); c.append(w); }
+        if (fs.length) { const w = el('div', 'files'); fs.forEach((f) => { const a = el('a', '', (f.kind === 'pdf' ? '📄 ' : '🔗 ') + (f.title || 'ملف')); a.href = /^https?:\/\//i.test(f.url) ? f.url : '#'; a.target = '_blank'; a.rel = 'noopener noreferrer'; w.append(a); }); c.append(w); }
         tBox.append(c);
       });
       modal.open();

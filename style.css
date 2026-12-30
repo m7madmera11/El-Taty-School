@@ -883,3 +883,50 @@ body.sheet-open .nav-wrap { z-index: 75; }
 .dock a, .dock img, .dock svg { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; }
 
 .dock, .dock * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+
+/* ---- مراجعة الشكل: شريط علوي أوضح + أيقونات اختصارات أصغر وأرتب ---- */
+.nav.glass::after { background: rgba(255, 255, 255, .86); }
+:root[data-theme="dark"] .nav.glass::after { background: rgba(20, 34, 39, .82); }
+.nav.glass.lens::after { backdrop-filter: url(#lg-lens) blur(16px) saturate(160%); }
+@media (max-width: 560px) {
+  .tiles { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tile { padding: 14px 6px 12px; gap: 8px; font-size: 13px; line-height: 1.35; border-radius: var(--r-md); }
+  .tile i { width: 46px; height: 46px; }
+  .tile i .ic { width: 24px; height: 24px; }
+}
+.nav.glass::after { background: rgba(255, 255, 255, .94); }
+:root[data-theme="dark"] .nav.glass::after { background: rgba(20, 34, 39, .92); }
+@media (max-width: 560px) { .tile:last-child:nth-child(3n+1) { grid-column: 2; } }
+
+/* =====================================================================
+   شريط التبويبات العائم — نفس شكل liquid-glass-3 (فلات + كبسولة بيضا + انكسار الحواف)
+   ===================================================================== */
+.nav.glass.lens::after { backdrop-filter: var(--lens) blur(10px) saturate(170%); -webkit-backdrop-filter: blur(10px) saturate(170%); }
+@media (max-width: 760px) {
+  .dock { background: linear-gradient(rgba(255, 255, 255, .42), rgba(255, 255, 255, .42)), var(--lg-fill); border: 0; padding: 5px; border-radius: 999px;
+    -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-rim), var(--lg-drop);
+    transition: transform .6s var(--spring), inset .45s var(--spring), opacity .3s; }
+  :root[data-theme="dark"] .dock { background: linear-gradient(rgba(14, 26, 34, .4), rgba(14, 26, 34, .4)), var(--lg-fill); }
+  .dock.lens { -webkit-backdrop-filter: var(--lens) blur(6px) saturate(170%); backdrop-filter: var(--lens) blur(6px) saturate(170%); }
+  .dock::before, .dock::after, .dock-ind::before, .dock-ind::after { display: none !important; }
+  .dock a, .dock .dock-more { gap: 2px; min-height: 52px; color: var(--ink-2); }
+  .dock b { font-size: 11px; font-weight: 600; }
+  .dock .ic { width: 23px; height: 23px; stroke-width: 1.8; filter: none; }
+  .dock .on, :root[data-theme="dark"] .dock .on { color: var(--clay-2); }
+  :root[data-theme="dark"] .dock .on { color: #f2a488; }
+  .dock a.on .ic, .dock .dock-more.on .ic, .dock a.on b, .dock .dock-more.on b { transform: none; animation: none; font-weight: 600; }
+  /* الكبسولة المتحركة: بيضا شفافة بحواف لامعة */
+  .dock-ind, :root:not([data-theme="dark"]) .dock-ind, :root[data-theme="dark"] .dock-ind { margin: 0; border: 0; border-radius: 999px;
+    background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: inset 1px 1px 1px -.5px #fff, inset -1px -1px 1px -.5px #fff, 0 3px 10px rgba(20, 40, 50, .12);
+    transition: transform .45s var(--spring), width .4s var(--spring), height .4s var(--spring), scale .2s, opacity .2s; }
+  :root[data-theme="dark"] .dock-ind { background: rgba(255, 255, 255, .11); box-shadow: inset 1px 1px 1px -.5px rgba(255, 255, 255, .4), inset -1px -1px 1px -.5px rgba(255, 255, 255, .22); }
+  .dock:active .dock-ind { scale: 1.12; }
+  .dock.drag .dock-ind { box-shadow: inset 1px 1px 1px -.5px #fff, inset -1px -1px 1px -.5px #fff, 0 6px 16px rgba(20, 40, 50, .2); }
+  /* بيصغّر وانت نازل (بدل ما يختفي) */
+  .dock.hide { transform: none; opacity: 1; pointer-events: auto; inset-inline: 52px; }
+  .dock.hide a, .dock.hide .dock-more { min-height: 40px; }
+  .dock.hide b { display: none; }
+  .dock.hide ~ .up { bottom: calc(var(--dock-h) + 28px + var(--safe-b)); }
+}

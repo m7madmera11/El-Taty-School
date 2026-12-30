@@ -72,33 +72,33 @@ const NAV = [
   ['gallery.html', 'المعرض', 'photo'], ['library.html', 'المكتبة', 'book'], ['schedule.html', 'الجداول والتقويم', 'cal'],
   ['works.html', 'معرض أعمال الطلاب', 'spark'], ['index.html#contact', 'تواصل معنا', 'mail']
 ];
-const DOCK = [['index.html', 'الرئيسية', 'home'], ['posts.html', 'المنشورات', 'news'], ['gallery.html', 'المعرض', 'photo'], ['works.html', 'أعمال الطلاب', 'spark']];
+const DOCK = [['index.html', 'الرئيسية', 'home'], ['posts.html', 'المنشورات', 'news'], ['honor.html', 'الشرف', 'star'], ['gallery.html', 'المعرض', 'photo']];
 
 // انكسار "الزجاج السائل" على حواف الشريط. متصفحات كروم بس؛ سفاري مبيدعمش فلتر SVG في backdrop-filter.
+let lensCount = 0;
 function liquidLens(node) {
   if (!navigator.userAgentData || !window.ResizeObserver) return;
   const NS = 'http://www.w3.org/2000/svg';
   const make = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+  const id = 'lg-lens-' + lensCount++;
   const svg = make('svg', { width: 0, height: 0, 'aria-hidden': 'true' }); svg.style.position = 'absolute';
-  const filter = make('filter', { id: 'lg-lens', x: 0, y: 0, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
+  const filter = make('filter', { id, x: 0, y: 0, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
   const map = make('feImage', { x: 0, y: 0, result: 'map', preserveAspectRatio: 'none' });
-  filter.append(map, make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: 28, xChannelSelector: 'R', yChannelSelector: 'G' }));
+  filter.append(map, make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: 40, xChannelSelector: 'R', yChannelSelector: 'G' }));
   svg.append(filter); document.body.append(svg);
   new ResizeObserver(() => {
-    const w = Math.round(node.offsetWidth), h = Math.round(node.offsetHeight);
-    if (!w || !h) return;
+    const w = Math.round(node.offsetWidth), h = Math.round(node.offsetHeight); if (!w || !h) return;
     const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), r = h / 2, edge = Math.min(18, r);
+    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h);
+    const r = Math.min(parseFloat(getComputedStyle(node).borderTopLeftRadius) || 24, h / 2, w / 2), edge = Math.min(24, r);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      // اتجاه وقوة الانحناء حسب البعد عن حافة الكبسولة
-      const cx = Math.max(r, Math.min(w - r, x + .5)), dx = x + .5 - cx, dy = y + .5 - r, d = Math.hypot(dx, dy) || 1;
-      const k = Math.max(0, Math.min(1, (d - (r - edge)) / edge)) ** 2, i = (y * w + x) * 4;
+      const px = x + .5, py = y + .5, dx = px - Math.max(r, Math.min(w - r, px)), dy = py - Math.max(r, Math.min(h - r, py));
+      const d = Math.hypot(dx, dy) || 1, k = Math.max(0, Math.min(1, (d - (r - edge)) / edge)) ** 2, i = (y * w + x) * 4;
       img.data[i] = 128 - (dx / d) * k * 127; img.data[i + 1] = 128 - (dy / d) * k * 127; img.data[i + 2] = 128; img.data[i + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
     [filter, map].forEach((e) => { e.setAttribute('width', w); e.setAttribute('height', h); });
-    map.setAttribute('href', c.toDataURL());
-    node.classList.add('lens');
+    map.setAttribute('href', c.toDataURL()); node.style.setProperty('--lens', `url(#${id})`); node.classList.add('lens');
   }).observe(node);
 }
 
@@ -179,12 +179,12 @@ export async function mountChrome(active) {
   more.onclick = () => { const o = links.classList.toggle('open'); more.setAttribute('aria-expanded', String(o)); document.body.classList.toggle('sheet-open', o); };
   links.addEventListener('click', () => { document.body.classList.remove('sheet-open'); more.setAttribute('aria-expanded', 'false'); });
   document.addEventListener('click', (e) => { if (links.classList.contains('open') && !e.target.closest('.links, .dock, .burger')) { links.classList.remove('open'); document.body.classList.remove('sheet-open'); more.setAttribute('aria-expanded', 'false'); } });
-  dock.append(more); document.body.append(dock);
+  dock.append(more); document.body.append(dock); liquidLens(dock);
   let curX = null;
   const place = (animate) => {
     const on = dock.querySelector('.on'); if (!on || !dock.offsetWidth) { ind.style.opacity = 0; return; }
-    const d = dock.getBoundingClientRect(), r = on.getBoundingClientRect(), x = r.left - d.left - 6, y = r.top - d.top - 4;
-    ind.style.width = (r.width + 10) + 'px'; ind.style.height = (r.height + 6) + 'px'; ind.style.opacity = 1; ind.dataset.y = y;
+    const d = dock.getBoundingClientRect(), r = on.getBoundingClientRect(), x = r.left - d.left - 1, y = r.top - d.top - 1;
+    ind.style.width = r.width + 'px'; ind.style.height = r.height + 'px'; ind.style.opacity = 1; ind.dataset.y = y;
     const to = 'translate(' + x + 'px,' + y + 'px)';
     if (animate && curX !== null && Math.abs(curX - x) > 2 && ind.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       // حركة "سائلة": المؤشر بيتمدد وهو ماشي وبعدين بيرجع لحجمه (زي iOS 26)
@@ -214,7 +214,6 @@ export async function mountChrome(active) {
       document.querySelector('.nav-wrap')?.classList.toggle('scrolled', y > 30); tick = false;
     });
   }, { passive: true });
-  bubbleLens(ind);
   // اسحب العدسة بصباعك: وانت بتسحب بتكبّر، وأول ما تسيب بتلزق في أقرب تبويب وتفتحه
   {
     let down = null, moved = false, suppress = false, cx = 0;

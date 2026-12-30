@@ -1,5 +1,5 @@
 import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, youtubeId, profilesMap } from './db.js?v=2';
-import { $, el, toast, fmtTime } from './ui.js?v=6';
+import { $, el, toast, fmtTime } from './ui.js?v=7';
 
 let me = null;
 const panel = $('#panel');
@@ -334,7 +334,7 @@ async function renderCerts(box) {
       const b = el('div', 'a-body'), vUrl = new URL('verify.html', location.href).href + '?c=' + r.code;
       b.append(el('p', '', r.reason || ''), el('div', 'hint', 'الرقم: ' + r.code.slice(0, 5) + '-' + r.code.slice(5) + ' | ' + fmtTime(r.created_at)));
       const a = el('div', 'a-actions');
-      const open = el('a', 'btn glass-btn sm', 'فتح PDF'); open.href = r.pdf_url; open.target = '_blank'; open.rel = 'noopener';
+      const open = el('a', 'btn glass-btn sm', 'فتح PDF'); open.href = /^https?:\/\//i.test(r.pdf_url) ? r.pdf_url : '#'; open.target = '_blank'; open.rel = 'noopener';
       const chk = el('a', 'btn glass-btn sm', 'صفحة التحقق'); chk.href = vUrl; chk.target = '_blank'; chk.rel = 'noopener';
       const cp = el('button', 'btn glass-btn sm', 'نسخ رابط التحقق'); cp.onclick = async () => { try { await navigator.clipboard.writeText(vUrl); toast('اتنسخ الرابط'); } catch (e) { prompt('انسخ الرابط:', vUrl); } };
       const dl = el('button', 'btn danger sm', 'حذف'); dl.onclick = async () => {
