@@ -1,5 +1,5 @@
-import { list, profilesMap, sb } from './db.js?v=1';
-import { $, el, icon, labeled, mountChrome, makeModal, avatarEl, fmtDate, COLORS, observeReveal } from './ui.js?v=2';
+import { list, profilesMap, sb } from './db.js?v=2';
+import { $, el, icon, labeled, mountChrome, makeModal, avatarEl, fmtDate, COLORS, observeReveal } from './ui.js?v=6';
 
 const ICONS = ['ع', 'E', 'F', '⚗', 'ت', '∑', '‹›', 'ف'];
 const key = (s) => (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, '').replace(/^ال/, '');

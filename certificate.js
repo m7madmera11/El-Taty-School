@@ -1,6 +1,6 @@
-import { list, myProfile, getSettings, configured, sb, insert } from './db.js?v=1';
+import { list, myProfile, getSettings, configured, sb, insert } from './db.js?v=2';
 import { qrCanvas } from './qr.js?v=1';
-import { $, el, mountChrome, fmtDate } from './ui.js?v=2';
+import { $, el, mountChrome, fmtDate } from './ui.js?v=6';
 
 
 // ---- رسم الشهادة على canvas وتحويلها لملف PDF حقيقي (من غير مكتبات خارجية) ----
@@ -20,7 +20,7 @@ const showCode = (c) => c.slice(0, 5) + '-' + c.slice(5);
 const verifyUrl = (c) => new URL('verify.html', location.href).href + '?c=' + c;
 let code = newCode(), issuedFp = '', qrFor = '', qrCv = null;
 function qrNow() { if (qrFor !== code) { qrCv = qrCanvas(verifyUrl(code), 300); qrFor = code; } return qrCv; }
-const fingerprint = () => ['cWho', 'cKind', 'cName', 'cReason', 'cDate', 'cSig1', 'cSig1T', 'cSig2', 'cSig2T'].map((i) => document.getElementById(i).value.trim()).join('|') + '|' + photoSrc;
+const fingerprint = () => ['cWho', 'cKind', 'cName', 'cReason', 'cDate', 'cSig1', 'cSig1T', 'cSig2', 'cSig2T'].map((i) => document.getElementById(i).value.trim()).join('|') + '|' + photoSrc + '|' + ['cMoeOn', 'cMedalOn'].map((i) => (document.getElementById(i).checked ? 1 : 0)).join('') + '|' + moeSrc;
 function wrapText(ctx, text, maxW) {
   const words = text.split(/\s+/).filter(Boolean), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
@@ -96,14 +96,21 @@ async function archive(pdf, cv) {
   small.getContext('2d').drawImage(cv, 0, 0, small.width, small.height);
   const prev = await new Promise((res) => small.toBlob(res, 'image/jpeg', 0.8));
   const bucket = sb.storage.from('media'), pp = 'certs/' + code + '.pdf', ip = 'certs/' + code + '.jpg';
+  try {
   let r = await bucket.upload(pp, pdf, { contentType: 'application/pdf', cacheControl: '31536000' }); if (r.error) throw r.error;
   r = await bucket.upload(ip, prev, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (r.error) throw r.error;
   const g = (id) => document.getElementById(id).value.trim();
   await insert('certificates', { code, recipient_name: g('cName') || 'بدون اسم', who: g('cWho'), kind: g('cKind'), reason: g('cReason'), issued_on: g('cDate') || null,
     sig1: g('cSig1'), sig1_title: g('cSig1T'), sig2: g('cSig2'), sig2_title: g('cSig2T'),
     pdf_url: bucket.getPublicUrl(pp).data.publicUrl, preview_url: bucket.getPublicUrl(ip).data.publicUrl });
+  } catch (e) { await bucket.remove([pp, ip]).catch(() => {}); throw e; } // تنظيف الملفات اليتيمة لو أي خطوة فشلت
 }
+let issuing = false;
 async function downloadPdf() {
+  if (issuing) return; issuing = true;
+  try { await downloadPdfInner(); } finally { issuing = false; }
+}
+async function downloadPdfInner() {
   const fp = fingerprint();
   if (issuedFp && issuedFp !== fp) { code = newCode(); document.getElementById('cName').dispatchEvent(new Event('input')); } // شهادة جديدة = رقم جديد
   const cv = await drawCert();

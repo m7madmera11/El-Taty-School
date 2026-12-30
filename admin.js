@@ -1,5 +1,5 @@
-import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, youtubeId, profilesMap } from './db.js?v=1';
-import { $, el, toast, fmtTime } from './ui.js?v=2';
+import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, youtubeId, profilesMap } from './db.js?v=2';
+import { $, el, toast, fmtTime } from './ui.js?v=6';
 
 let me = null;
 const panel = $('#panel');
@@ -105,8 +105,9 @@ async function crud(box, cfg) {
     del.onclick = async () => {
       if (!confirm('تحذف "' + label(r) + '"؟ لا يمكن التراجع.')) return;
       try {
-        if (cfg.onDelete) await cfg.onDelete(r);
+        const cleanup = cfg.onDelete ? await cfg.onDelete(r) : null;
         await remove(cfg.table, r.id);
+        if (typeof cleanup === 'function') cleanup();
         fields.filter((f) => f.type === 'img').forEach((f) => r[f.key] && removeFile(r[f.key]));
         rows = rows.filter((x) => x.id !== r.id); draw(); toast('تم الحذف');
       } catch (e) { showErr(e); }
@@ -151,7 +152,7 @@ function photosManager(album) {
 }
 async function deleteAlbumPhotos(album) {
   const ph = await list('album_photos', (q) => q.eq('album_id', album.id));
-  ph.forEach((p) => removeFile(p.url)); if (album.cover_url) removeFile(album.cover_url);
+  return () => { ph.forEach((p) => removeFile(p.url)); if (album.cover_url) removeFile(album.cover_url); };
 }
 
 // ================= الأقسام =================
@@ -209,7 +210,7 @@ async function renderTeachers(box) {
     label: (r) => r.name + ((subs.find((s) => s.id === r.subject_id) || {}).name ? ' — ' + subs.find((s) => s.id === r.subject_id).name : ''),
     extra: (t) => { const w = el('div', 'nested'); w.append(el('h4', '', 'الملفات والمذكرات ومصادر الشرح')); const inner = el('div'); w.append(inner);
       crud(inner, { title: 'ملفات المعلم', table: 'teacher_files', filter: ['teacher_id', t.id], sortNew: true, fields: [T('title', 'عنوان الملف'), { key: 'kind', label: 'النوع', type: 'sel', options: [{ value: 'pdf', label: 'ملف PDF / مذكرة' }, { value: 'link', label: 'رابط شرح' }] }, { key: 'url', label: 'الرابط أو الملف', type: 'filelink', folder: 'files' }, SORT] }); return w; },
-    onDelete: async (t) => { const fs = await list('teacher_files', (q) => q.eq('teacher_id', t.id)); fs.forEach((f) => /\/media\//.test(f.url) && removeFile(f.url)); }
+    onDelete: async (t) => { const fs = await list('teacher_files', (q) => q.eq('teacher_id', t.id)); return () => fs.forEach((f) => /\/media\//.test(f.url) && removeFile(f.url)); }
   });
 }
 
@@ -271,7 +272,20 @@ async function renderPosts(box) {
     list('post_media', (q) => q.eq('post_id', p.id).order('sort')).then((r) => { media = r; drawM(); });
     const fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.multiple = true;
     const fv = el('input'); fv.type = 'file'; fv.accept = 'video/mp4,video/webm';
-    const addMedia = async (files, kind) => { for (const f of files) { toast('جاري الرفع...'); try { const up = await uploadFile(f, 'posts/' + p.id); media.push(await insert('post_media', { post_id: p.id, kind, url: up.url, sort: media.length + 1 })); drawM(); } catch (e) { showErr(e); break; } } toast('تم الرفع ✓'); };
+    let busyM = false;
+    const addMedia = async (files, kind) => {
+      if (busyM || !files.length) return; busyM = true; let ok = 0, bad = 0, last = '';
+      try {
+        for (const f of files) {
+          toast('جاري الرفع ' + (ok + bad + 1) + ' من ' + files.length + '...'); let up = null;
+          try {
+            up = await uploadFile(f, 'posts/' + p.id);
+            media.push(await insert('post_media', { post_id: p.id, kind, url: up.url, sort: media.length + 1 })); ok++; drawM();
+          } catch (e) { bad++; last = (e && e.message) || ''; if (up) await removeFile(up.url); /* الملف اترفع بس سجله فشل: ننضّف الملف اليتيم */ }
+        }
+      } finally { busyM = false; }
+      if (bad) { showErr(new Error('نجح رفع ' + ok + ' وفشل ' + bad + (last ? ' — ' + last : ''))); toast('فشل رفع ' + bad + ' ملف'); } else toast('تم رفع ' + ok + ' ملف ✓');
+    };
     fi.onchange = () => { const f = [...fi.files]; fi.value = ''; addMedia(f, 'image'); };
     fv.onchange = () => { const f = [...fv.files]; fv.value = ''; addMedia(f, 'video'); };
     const yt = el('input', 'field'); yt.dir = 'ltr'; yt.placeholder = 'رابط فيديو يوتيوب'; const ytb = el('button', 'btn glass-btn sm', 'إضافة الفيديو');
@@ -279,7 +293,7 @@ async function renderPosts(box) {
     mw.append(grid, lab('إضافة صور'), fi, lab('رفع فيديو (mp4 حتى 50 ميجا)'), fv, lab('أو رابط يوتيوب'), yt, ytb); body.append(mw);
     const acts = el('div', 'a-actions'), save = el('button', 'btn clay sm', 'حفظ المنشور'), del = el('button', 'btn danger sm', 'حذف المنشور');
     save.onclick = async () => { const patch = { title: fT.get(), category: fC.get(), topic: fTp.get(), body: fB.get(), pinned: fP.get(), updated_at: new Date().toISOString() }; try { await update('posts', p.id, patch); Object.assign(p, patch); sum.textContent = (p.pinned ? '📌 ' : '') + (p.title || '(منشور جديد)'); toast('تم الحفظ ✓'); } catch (e) { showErr(e); } };
-    del.onclick = async () => { if (!confirm('تحذف المنشور بكل تعليقاته وتفاعلاته؟')) return; try { media.filter((m) => m.kind !== 'youtube').forEach((m) => removeFile(m.url)); await remove('posts', p.id); posts = posts.filter((x) => x.id !== p.id); draw(); toast('تم الحذف'); } catch (e) { showErr(e); } };
+    del.onclick = async () => { if (!confirm('تحذف المنشور بكل تعليقاته وتفاعلاته؟')) return; try { const files = media.filter((m) => m.kind !== 'youtube').map((m) => m.url); await remove('posts', p.id); files.forEach((u) => removeFile(u)); posts = posts.filter((x) => x.id !== p.id); draw(); toast('تم الحذف'); } catch (e) { showErr(e); } };
     acts.append(save, del); body.append(acts); d.append(body); return d;
   };
   add.onclick = async () => { try { const row = await insert('posts', { author_id: me.id }); posts.unshift(row); draw(row.id); } catch (e) { showErr(e); } };

@@ -1,5 +1,5 @@
-import { list, sb, currentUser, uploadFile } from './db.js?v=1';
-import { $, el, icon, labeled, mountChrome, makeModal, observeReveal, requireLogin, toast } from './ui.js?v=2';
+import { list, sb, currentUser, uploadFile } from './db.js?v=2';
+import { $, el, icon, labeled, mountChrome, makeModal, observeReveal, requireLogin, toast } from './ui.js?v=6';
 
 export const CATS = [['tech', 'البرمجة والتكنولوجيا'], ['art', 'الرسم والفنون'], ['science', 'الأبحاث العلمية'], ['innovation', 'الابتكارات'], ['literature', 'الأعمال الأدبية']];
 const CATMAP = Object.fromEntries(CATS);

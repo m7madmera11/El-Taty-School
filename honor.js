@@ -1,5 +1,5 @@
-import { list } from './db.js?v=1';
-import { $, el, icon, mountChrome, avatarEl, observeReveal, makeModal, openLightbox, toast } from './ui.js?v=2';
+import { list } from './db.js?v=2';
+import { $, el, icon, mountChrome, avatarEl, observeReveal, makeModal, openLightbox, toast } from './ui.js?v=6';
 
 (async () => {
   await mountChrome('honor.html');

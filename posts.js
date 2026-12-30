@@ -1,5 +1,5 @@
-import { sb, list, insert, update, remove, profilesMap, currentUser, myProfile, onAuth, youtubeId } from './db.js?v=1';
-import { $, el, icon, labeled, mountChrome, avatarEl, fmtTime, openLightbox, requireLogin, toast, makeModal, observeReveal } from './ui.js?v=2';
+import { sb, list, insert, update, remove, profilesMap, currentUser, myProfile, onAuth, youtubeId } from './db.js?v=2';
+import { $, el, icon, labeled, mountChrome, avatarEl, fmtTime, openLightbox, requireLogin, toast, makeModal, observeReveal } from './ui.js?v=6';
 document.querySelector('.sb-ic')?.append(icon('search')); { const cq = document.getElementById('clearQ'); if (cq) { cq.textContent = ''; cq.append(icon('close')); } }
 
 const PAGE = 10;
@@ -96,7 +96,7 @@ function renderPost(P) {
   const root = el('article', 'post glass reveal'); root.id = 'post-' + p.id; R.root = root;
 
   const h = el('div', 'post-h');
-  const av = P.author ? avatarEl(P.author.name, P.author.avatar_url) : (() => { const a = el('div', 'avatar'); const i = el('img'); i.src = 'logo-256.png'; i.alt = ''; a.append(i); return a; })();
+  const av = P.author ? avatarEl(P.author.name, P.author.avatar_url) : (() => { const a = el('div', 'avatar'); const i = el('img'); i.onerror = () => { i.onerror = null; i.src = 'logo.png'; }; i.src = 'logo-256.png'; i.alt = ''; a.append(i); return a; })();
   const who = el('div'); who.append(el('b', '', (P.author && P.author.name) || schoolName), el('small', '', fmtTime(p.created_at)));
   if (p.updated_at && new Date(p.updated_at) - new Date(p.created_at) > 120000) who.append(el('small', 'upd', 'آخر تحديث: ' + fmtTime(p.updated_at)));
   h.append(av, who); if (p.pinned) h.append(labeled(el('span', 'pin'), 'pin', 'مثبّت'));

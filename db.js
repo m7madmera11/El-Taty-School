@@ -9,7 +9,10 @@ export const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : n
 export async function list(table, f = (q) => q) {
   if (!sb) return [];
   const { data, error } = await f(sb.from(table).select('*'));
-  if (error) { console.warn(table, error.message); return []; }
+  if (error) { // فشل حقيقي ≠ "مفيش بيانات": نبلّغ الواجهة عشان تعرض رسالة وزر إعادة المحاولة
+    try { window.dispatchEvent(new CustomEvent('db-error', { detail: { table, message: error.message || '' } })); } catch {}
+    return [];
+  }
   return data || [];
 }
 export async function insert(table, row) {
