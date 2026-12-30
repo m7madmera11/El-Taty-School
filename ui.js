@@ -1,6 +1,6 @@
 import {
   configured, list, getSettings, currentUser, myProfile, onAuth, signIn, signUp, signOut, updateMyProfile, resetRequest, verifyReset, setPassword, uploadFile, removeFile
-} from './db.js?v=2';
+} from './db.js?v=1';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const el = (tag, cls = '', text = null) => {
@@ -30,51 +30,14 @@ export function toast(msg) {
 const savedTheme = (() => { try { return localStorage.getItem('theme'); } catch { return null; } })();
 document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
-// ---------- أيقونات موحّدة (ستايل SF Symbols: خط 1.75 وأطراف مدوّرة) ----------
-const IC = {
-  home: 'M3.5 10.6 12 3.5l8.5 7.1V19a1.5 1.5 0 0 1-1.5 1.5h-4v-5.8h-6v5.8H5A1.5 1.5 0 0 1 3.5 19z',
-  news: 'M5 4.5h10.5A1.5 1.5 0 0 1 17 6v13.5H6.5A2.5 2.5 0 0 1 4 17V5.5a1 1 0 0 1 1-1z M17 8.5h1.8A1.2 1.2 0 0 1 20 9.7v7.6a2.2 2.2 0 0 1-2.2 2.2H17 M7.5 8.5h6 M7.5 12h6 M7.5 15.5h3',
-  star: 'm12 3.6 2.55 5.2 5.7.83-4.13 4.02.98 5.68L12 16.65l-5.1 2.68.98-5.68L3.75 9.63l5.7-.83z',
-  photo: 'M6 4.5h12A1.5 1.5 0 0 1 19.5 6v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5z M9 10.2a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z M19.5 15.5 15.2 11.2 7 19.5',
-  book: 'M6 3.8h10.5A2 2 0 0 1 18.5 5.8v14.4H8A2.5 2.5 0 0 1 5.5 17.7V4.3 M5.5 17.7A2.5 2.5 0 0 1 8 15.2h10.5',
-  cal: 'M6 5.5h12A1.5 1.5 0 0 1 19.5 7v11.5A1.5 1.5 0 0 1 18 20H6a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 6 5.5z M4.5 10h15 M8.5 3.5v4 M15.5 3.5v4',
-  spark: 'm11 3.8 1.7 4.5 4.5 1.7-4.5 1.7L11 16.2 9.3 11.7 4.8 10l4.5-1.7z M17.8 14.5l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z',
-  mail: 'M5 6h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 6z m-1.2 1.4L12 13l8.2-5.6',
-  moon: 'M19.8 14.2A7.8 7.8 0 0 1 9.8 4.2 8 8 0 1 0 19.8 14.2z',
-  sun: 'M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z M12 2.8v2 M12 19.2v2 M5.2 5.2l1.4 1.4 M17.4 17.4l1.4 1.4 M2.8 12h2 M19.2 12h2 M5.2 18.8l1.4-1.4 M17.4 6.6l1.4-1.4',
-  user: 'M12 11.5a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6z M4.5 20a7.5 7.5 0 0 1 15 0',
-  grid: 'M6.2 4.5h2.6a1.7 1.7 0 0 1 1.7 1.7v2.6a1.7 1.7 0 0 1-1.7 1.7H6.2a1.7 1.7 0 0 1-1.7-1.7V6.2a1.7 1.7 0 0 1 1.7-1.7z M15.2 4.5h2.6a1.7 1.7 0 0 1 1.7 1.7v2.6a1.7 1.7 0 0 1-1.7 1.7h-2.6a1.7 1.7 0 0 1-1.7-1.7V6.2a1.7 1.7 0 0 1 1.7-1.7z M6.2 13.5h2.6a1.7 1.7 0 0 1 1.7 1.7v2.6a1.7 1.7 0 0 1-1.7 1.7H6.2a1.7 1.7 0 0 1-1.7-1.7v-2.6a1.7 1.7 0 0 1 1.7-1.7z M15.2 13.5h2.6a1.7 1.7 0 0 1 1.7 1.7v2.6a1.7 1.7 0 0 1-1.7 1.7h-2.6a1.7 1.7 0 0 1-1.7-1.7v-2.6a1.7 1.7 0 0 1 1.7-1.7z',
-  up: 'M12 19V5.5 M6 11.2l6-5.7 6 5.7',
-  close: 'M6.5 6.5l11 11 M17.5 6.5l-11 11',
-  chat: 'M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.2 3.5V16H5.5A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5z',
-  share: 'M12 15V3.8 M7.8 7.8 12 3.6l4.2 4.2 M6 11.5H5.5A1.5 1.5 0 0 0 4 13v5.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V13a1.5 1.5 0 0 0-1.5-1.5H18',
-  like: 'M8 10.5v9H5.2A1.2 1.2 0 0 1 4 18.3v-6.6a1.2 1.2 0 0 1 1.2-1.2z M8 10.5l3.2-6.2a1.6 1.6 0 0 1 3 .9l-.7 4h4.4a1.8 1.8 0 0 1 1.8 2.1l-1 6a1.8 1.8 0 0 1-1.8 1.5H8',
-  pin: 'M9 4.5h6l-1 5 3 3v1.5h-4.5V20l-.5.5-.5-.5v-6H6v-1.5l3-3z',
-  search: 'M10.8 17.6a6.8 6.8 0 1 0 0-13.6 6.8 6.8 0 0 0 0 13.6z M20 20l-4.4-4.4',
-  heart: 'M12 19.8s-7.3-4.4-7.3-9.7A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 7.3 2.6c0 5.3-7.3 9.7-7.3 9.7z',
-  phone: 'M7.2 4h2.4l1.4 4-1.8 1.2a11 11 0 0 0 5.6 5.6L16 13l4 1.4v2.4A2.2 2.2 0 0 1 17.8 19 13.8 13.8 0 0 1 5 6.2 2.2 2.2 0 0 1 7.2 4z',
-  help: 'M12 20.2a8.2 8.2 0 1 0 0-16.4 8.2 8.2 0 0 0 0 16.4z M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.7 M12 16.6h.01',
-  cap: 'M2.5 9.5 12 5l9.5 4.5L12 14z M6.5 11.8V16c0 1 2.5 2.5 5.5 2.5s5.5-1.5 5.5-2.5v-4.2',
-  shelf: 'M5 4.5v15 M9.5 4.5v15 M13.8 5.7l4.2.8-2.9 12.9-4.2-.8z',
-  doc: 'M7 3.8h6.5L18.5 9v10.2a1.2 1.2 0 0 1-1.2 1.2H7a1.2 1.2 0 0 1-1.2-1.2V5A1.2 1.2 0 0 1 7 3.8z M13.5 4v5h5 M9 13h6 M9 16.5h6',
-  mega: 'M4 10.2v3.6h3l7 3.7V6.5l-7 3.7z M17.2 9.2a4 4 0 0 1 0 5.6'
-};
-export const labeled = (node, name, text) => { node.textContent = ''; node.append(icon(name), document.createTextNode(text)); return node; };
-export function icon(name, cls = '') {
-  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg');
-  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'ic ' + cls);
-  const p = document.createElementNS(NS, 'path'); p.setAttribute('d', IC[name] || IC.star); s.append(p); return s;
-}
-
 // ---------- الهيدر والفوتر ----------
 const NAV = [
-  ['index.html', 'الرئيسية', 'home'], ['posts.html', 'المنشورات', 'news'], ['honor.html', 'لوحة شرف المدرسة', 'star'],
-  ['gallery.html', 'المعرض', 'photo'], ['library.html', 'المكتبة', 'book'], ['schedule.html', 'الجداول والتقويم', 'cal'],
-  ['works.html', 'معرض أعمال الطلاب', 'spark'], ['index.html#contact', 'تواصل معنا', 'mail']
+  ['index.html', 'الرئيسية'], ['posts.html', 'المنشورات'], ['honor.html', 'لوحة شرف المدرسة'],
+  ['gallery.html', 'المعرض'], ['library.html', 'المكتبة'], ['schedule.html', 'الجداول والتقويم'], ['works.html', 'معرض أعمال الطلاب'], ['index.html#contact', 'تواصل معنا']
 ];
-const DOCK = [['index.html', 'الرئيسية', 'home'], ['posts.html', 'المنشورات', 'news'], ['gallery.html', 'المعرض', 'photo'], ['works.html', 'أعمال الطلاب', 'spark']];
 
-// انكسار "الزجاج السائل" على حواف العنصر. متصفحات كروم بس؛ سفاري مبيدعمش فلتر SVG في backdrop-filter.
+// ---------- الزجاج السائل ----------
+// انكسار الحواف: متصفحات كروم بس؛ سفاري مبيدعمش فلتر SVG في backdrop-filter.
 let lensCount = 0;
 function liquidLens(node) {
   if (!navigator.userAgentData || !window.ResizeObserver) return;
@@ -106,16 +69,77 @@ function liquidLens(node) {
   }).observe(node);
 }
 
-// بانر فشل التحميل: بيفرّق بين "مفيش بيانات" و"حصل خطأ في الاتصال أو الصلاحيات"
-let dbErrBar = null;
-addEventListener('db-error', (e) => {
-  if (dbErrBar && dbErrBar.isConnected) return;
-  dbErrBar = el('div', 'err-bar'); dbErrBar.setAttribute('role', 'alert');
-  const t = el('span', '', 'تعذّر تحميل بعض البيانات. اتأكد من الإنترنت وحاول تاني.');
-  const b = el('button', 'btn sm clay', 'إعادة المحاولة'); b.type = 'button'; b.onclick = () => location.reload();
-  const x = el('button', 'icon-btn'); x.type = 'button'; x.setAttribute('aria-label', 'إغلاق'); x.append(icon('close')); x.onclick = () => dbErrBar.remove();
-  dbErrBar.append(icon('mega'), t, b, x); document.body.append(dbErrBar);
-});
+let touchReady = false;
+function liquidTouch() {
+  if (touchReady) return;
+  touchReady = true;
+  let lit = null;
+  const off = () => { if (lit) lit.classList.remove('lit'); lit = null; };
+  const move = (e) => {
+    const t = e.target.closest && e.target.closest('.glass-btn, .icon-btn, .tile, .stat, .glass:not(.nav):not(.hero-card)');
+    if (t !== lit) { off(); lit = t; if (t) t.classList.add('lit'); }
+    if (!t) return;
+    const r = t.getBoundingClientRect();
+    t.style.setProperty('--mx', e.clientX - r.left + 'px'); t.style.setProperty('--my', e.clientY - r.top + 'px');
+  };
+  addEventListener('pointerdown', move, { passive: true });
+  addEventListener('pointermove', move, { passive: true });
+  addEventListener('pointercancel', off);
+  addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') off(); });
+
+  // الاختيار بينزلق ويتمطّ زي قطرة المية بين التبويبات
+  addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('.seg button, .auth-tabs button');
+    if (!b || !b.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const old = b.parentElement.querySelector('button.on');
+    if (!old || old === b) return;
+    const dx = old.getBoundingClientRect().left - b.getBoundingClientRect().left;
+    b.animate([{ transform: `translateX(${dx}px)` }, { transform: `translateX(${dx * .4}px) scale(1.25, .82)`, offset: .45 },
+      { transform: 'scale(.94, 1.08)', offset: .78 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });
+  }, true);
+}
+
+// شريط التبويبات العائم للموبايل
+const TAB_ICONS = {
+  home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',
+  posts: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 9h8M8 13h8M8 16.5h5',
+  honor: 'M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM8.5 14 7 21l5-2.5 5 2.5-1.5-7',
+  gallery: 'M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9.2h.01',
+  more: 'M6 12h.01M12 12h.01M18 12h.01'
+};
+function mountTabbar(active) {
+  const tabs = [['index.html', 'الرئيسية', 'home'], ['posts.html', 'المنشورات', 'posts'], ['honor.html', 'الشرف', 'honor'], ['gallery.html', 'المعرض', 'gallery'], ['', 'المزيد', 'more']];
+  const bar = el('nav', 'tabbar'); bar.setAttribute('aria-label', 'التنقل السريع');
+  const drop = el('i', 'tab-drop'); bar.append(drop);
+  let at = tabs.findIndex(([h]) => h === active); if (at < 0) at = 4;
+  bar.style.setProperty('--i', at);
+  const items = tabs.map(([href, label, icon], i) => {
+    const a = el(href ? 'a' : 'button', i === at ? 'on' : '');
+    if (href) a.href = href; else a.type = 'button';
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', TAB_ICONS[icon]);
+    if (icon === 'more') path.style.strokeWidth = '3';
+    svg.append(path); a.append(svg, el('span', '', label));
+    a.addEventListener('pointerdown', () => bar.style.setProperty('--i', i));
+    a.addEventListener('pointercancel', () => bar.style.setProperty('--i', at));
+    bar.append(a); return a;
+  });
+  const more = items[4];
+  more.onclick = (e) => { e.stopPropagation(); const l = document.querySelector('.links'); if (l) l.classList.toggle('open'); };
+  addEventListener('click', (e) => {
+    const l = document.querySelector('.links');
+    if (l && !e.target.closest('.links, .burger, .tabbar')) l.classList.remove('open');
+    if (!e.target.closest('.tabbar button')) bar.style.setProperty('--i', at);
+  });
+  document.body.append(bar);
+  let last = scrollY;
+  addEventListener('scroll', () => {
+    const y = Math.max(0, scrollY);
+    document.body.style.setProperty('--par', Math.min(y * .04, 70).toFixed(1));
+    if (Math.abs(y - last) < 8) return;
+    bar.classList.toggle('mini', y > last && y > 160); last = y;
+  }, { passive: true });
+}
 
 export async function mountChrome(active) {
   try {
@@ -127,71 +151,32 @@ export async function mountChrome(active) {
   const settings = await getSettings();
   const wrap = el('div', 'nav-wrap'), nav = el('nav', 'nav glass');
   const brand = el('a', 'brand'); brand.href = 'index.html';
-  const logo = el('img'); logo.onerror = () => { logo.onerror = null; logo.src = 'logo.png'; }; logo.src = 'logo-256.png'; logo.alt = 'شعار المدرسة';
+  const logo = el('img'); logo.src = 'logo.png'; logo.alt = 'شعار المدرسة';
   brand.append(logo, el('span', '', settings.school.name));
   const links = el('div', 'links');
-  NAV.forEach(([h, t, i]) => { const a = el('a', h === active ? 'on' : ''); a.href = h; a.append(icon(i), el('span', '', t)); links.append(a); });
+  NAV.forEach(([h, t]) => { const a = el('a', h === active ? 'on' : '', t); a.href = h; links.append(a); });
   const theme = el('button', 'icon-btn'); theme.setAttribute('aria-label', 'تبديل الوضع الليلي');
-  const setIcon = () => { theme.textContent = ''; theme.append(icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')); };
+  const setIcon = () => (theme.textContent = document.documentElement.dataset.theme === 'dark' ? '☀' : '☾');
   setIcon();
   theme.onclick = () => {
     const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = n; try { localStorage.setItem('theme', n); } catch {} setIcon();
   };
   const acct = el('button', 'icon-btn'); acct.setAttribute('aria-label', 'الحساب');
-  const burger = el('button', 'icon-btn burger'); burger.append(icon('grid')); burger.setAttribute('aria-label', 'القائمة');
+  const burger = el('button', 'icon-btn burger', '☰'); burger.setAttribute('aria-label', 'القائمة');
   burger.onclick = () => links.classList.toggle('open');
-  links.onclick = (e) => { if (e.target.closest('a')) links.classList.remove('open'); };
+  links.onclick = (e) => { if (e.target.tagName === 'A') links.classList.remove('open'); };
   nav.append(brand, links, theme, acct, burger);
   wrap.append(nav);
   document.body.prepend(wrap);
   liquidLens(nav);
-
-  // شريط التبويبات العائم للموبايل (نفس ستايل liquid-glass-3)
-  const bar = el('nav', 'tabbar'); bar.setAttribute('aria-label', 'التنقل السريع');
-  const drop = el('i', 'tab-drop'); bar.append(drop);
-  const tabs = DOCK.concat([['', 'المزيد', 'grid']]);
-  let at = tabs.findIndex(([h]) => h === active); if (at < 0) at = tabs.length - 1;
-  bar.style.setProperty('--i', at);
-  const items = tabs.map(([h, t, ic], i) => {
-    const a = el(h ? 'a' : 'button', i === at ? 'on' : '');
-    if (h) { a.draggable = false; a.href = h; } else a.type = 'button';
-    a.append(icon(ic), el('span', '', t));
-    a.addEventListener('pointerdown', () => bar.style.setProperty('--i', i));
-    a.addEventListener('pointercancel', () => bar.style.setProperty('--i', at));
-    bar.append(a); return a;
-  });
-  const more = items[items.length - 1];
-  more.setAttribute('aria-expanded', 'false');
-  more.onclick = (e) => {
-    e.stopPropagation();
-    at = tabs.length - 1; bar.style.setProperty('--i', at); more.classList.add('on');
-    const o = links.classList.toggle('open');
-    more.setAttribute('aria-expanded', String(o)); document.body.classList.toggle('sheet-open', o);
-  };
-  links.addEventListener('click', () => { document.body.classList.remove('sheet-open'); more.setAttribute('aria-expanded', 'false'); });
-  document.addEventListener('click', (e) => {
-    if (links.classList.contains('open') && !e.target.closest('.links, .tabbar, .burger')) { links.classList.remove('open'); document.body.classList.remove('sheet-open'); more.setAttribute('aria-expanded', 'false'); }
-    if (!e.target.closest('.tabbar button')) bar.style.setProperty('--i', at);
-  });
-  document.body.append(bar);
-  liquidLens(bar);
-  links.querySelectorAll('a').forEach((a, k) => a.style.setProperty('--i', k));
-
-  // الشريط السفلي يصغر وانت بتنزل ويرجع تاني وانت بتطلع، والشريط العلوي يصغر
-  let lastY = scrollY, tick = false;
-  addEventListener('scroll', () => {
-    if (tick) return; tick = true;
-    requestAnimationFrame(() => {
-      const y = scrollY, dy = y - lastY;
-      if (Math.abs(dy) > 6) { bar.classList.toggle('mini', dy > 0 && y > 140 && !document.body.classList.contains('sheet-open')); lastY = y; }
-      document.querySelector('.nav-wrap')?.classList.toggle('scrolled', y > 30); tick = false;
-    });
-  }, { passive: true });
+  mountTabbar(active);
+  liquidTouch();
+  document.querySelectorAll('.searchbar.glass, .seg.glass, .tabbar').forEach(liquidLens);
 
   const paintAcct = async () => {
     acct.textContent = ''; const u = await currentUser();
-    if (!u) { acct.append(icon('user')); acct.title = 'تسجيل الدخول'; return; }
+    if (!u) { acct.textContent = '👤'; acct.title = 'تسجيل الدخول'; return; }
     const p = await myProfile();
     if (p && p.avatar_url) { const i = el('img'); i.src = p.avatar_url; acct.append(i); } else acct.textContent = initial((p && p.name) || u.email);
     acct.title = (p && p.name) || '';
@@ -210,7 +195,7 @@ export async function mountChrome(active) {
 
   showAnnouncements();
 
-  const up = el('button', 'up'); up.append(icon('up')); up.setAttribute('aria-label', 'للأعلى'); document.body.append(up);
+  const up = el('button', 'up', '↑'); up.setAttribute('aria-label', 'للأعلى'); document.body.append(up);
   addEventListener('scroll', () => up.classList.toggle('on', scrollY > 500), { passive: true });
   up.onclick = () => scrollTo({ top: 0 });
 
@@ -231,7 +216,7 @@ export function observeReveal(root = document) {
 
 // ---------- نافذة عامة ----------
 export function makeModal(title, sub) {
-  const m = el('div', 'modal'), s = el('div', 'sheet glass'), x = el('button', 'x'); x.append(icon('close'));
+  const m = el('div', 'modal'), s = el('div', 'sheet glass'), x = el('button', 'x', '✕');
   x.setAttribute('aria-label', 'إغلاق');
   const h = el('h3', '', title); s.append(x, h);
   if (sub) s.append(el('p', 'sub', sub));
@@ -399,7 +384,7 @@ async function maybePopup(rows) {
     const it = items.filter((x) => !seen.includes(x.id)).sort((a, b) => b.t - a.t)[0];
     if (!it) return;
     setTimeout(() => {
-      const md = makeModal('خبر عاجل'); md.s.classList.add('urgent');
+      const md = makeModal('🔴 خبر عاجل'); md.s.classList.add('urgent');
       md.s.append(el('p', 'urgent-txt', it.text));
       const row = el('div', 'urgent-btns');
       if (it.href) { const go = el('a', 'btn clay', 'اعرض الخبر'); go.href = it.href; go.onclick = () => { if (it.href.startsWith('posts.html') && /posts\.html$/.test(location.pathname)) { md.close(); } }; row.append(go); }
@@ -421,13 +406,13 @@ async function showAnnouncements() {
     const key = 'ann-' + rows.map((r) => r.id).join(',');
     try { if (sessionStorage.getItem(key)) return; } catch {}
     const bar = el('div', 'ann-bar'); bar.id = 'annBar'; bar.setAttribute('role', 'status');
-    const ic = el('span', 'ann-ic'), txt = el('a', 'ann-txt'), x = el('button', 'ann-x'); ic.append(icon('mega')); x.append(icon('close')); x.setAttribute('aria-label', 'إغلاق');
+    const icon = el('span', 'ann-ic', '📢'), txt = el('a', 'ann-txt'), x = el('button', 'ann-x', '✕'); x.setAttribute('aria-label', 'إغلاق');
     let i = 0;
     const paint = () => { const r = rows[i % rows.length]; txt.textContent = r.text; const lk = annLink(r); if (lk) { txt.href = lk; if (/^https?:/i.test(lk)) { txt.target = '_blank'; txt.rel = 'noopener'; } else { txt.removeAttribute('target'); } } else txt.removeAttribute('href'); };
     paint();
     if (rows.length > 1) setInterval(() => { i++; txt.classList.add('out'); setTimeout(() => { paint(); txt.classList.remove('out'); }, 250); }, 6000);
     x.onclick = () => { bar.remove(); try { sessionStorage.setItem(key, '1'); } catch {} };
-    bar.append(ic, txt, x); document.body.prepend(bar);
+    bar.append(icon, txt, x); document.body.prepend(bar);
   } catch (e) { /* الإعلان مش أساسي */ }
 }
 
@@ -435,7 +420,7 @@ async function showAnnouncements() {
 let lb = null;
 export function openLightbox(items, start = 0) {
   if (!lb) {
-    const root = el('div', 'lightbox'), img = el('img'), cap = el('p'), prev = el('button', 'nav-b prev', '›'), next = el('button', 'nav-b next', '‹'), cl = el('button', 'close'); cl.append(icon('close'));
+    const root = el('div', 'lightbox'), img = el('img'), cap = el('p'), prev = el('button', 'nav-b prev', '›'), next = el('button', 'nav-b next', '‹'), cl = el('button', 'close', '✕');
     root.append(img, cap, prev, next, cl); document.body.append(root);
     lb = { root, img, cap, i: 0, items: [] };
     const show = (n) => { lb.i = (n + lb.items.length) % lb.items.length; const it = lb.items[lb.i]; img.src = it.url; cap.textContent = it.caption || ''; prev.hidden = next.hidden = lb.items.length < 2; };
