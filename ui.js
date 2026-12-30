@@ -74,57 +74,35 @@ const NAV = [
 ];
 const DOCK = [['index.html', 'الرئيسية', 'home'], ['posts.html', 'المنشورات', 'news'], ['gallery.html', 'المعرض', 'photo'], ['works.html', 'أعمال الطلاب', 'spark']];
 
-// انكسار "الزجاج السائل" على حواف الشريط. متصفحات كروم بس؛ سفاري مبيدعمش فلتر SVG في backdrop-filter.
+// انكسار "الزجاج السائل" على حواف العنصر. متصفحات كروم بس؛ سفاري مبيدعمش فلتر SVG في backdrop-filter.
+let lensCount = 0;
 function liquidLens(node) {
   if (!navigator.userAgentData || !window.ResizeObserver) return;
   const NS = 'http://www.w3.org/2000/svg';
   const make = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+  const id = 'lg-lens-' + lensCount++;
   const svg = make('svg', { width: 0, height: 0, 'aria-hidden': 'true' }); svg.style.position = 'absolute';
-  const filter = make('filter', { id: 'lg-lens', x: 0, y: 0, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
+  const filter = make('filter', { id, x: 0, y: 0, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
   const map = make('feImage', { x: 0, y: 0, result: 'map', preserveAspectRatio: 'none' });
-  filter.append(map, make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: 28, xChannelSelector: 'R', yChannelSelector: 'G' }));
+  filter.append(map, make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: 40, xChannelSelector: 'R', yChannelSelector: 'G' }));
   svg.append(filter); document.body.append(svg);
   new ResizeObserver(() => {
     const w = Math.round(node.offsetWidth), h = Math.round(node.offsetHeight);
     if (!w || !h) return;
     const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), r = h / 2, edge = Math.min(18, r);
+    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h);
+    const r = Math.min(parseFloat(getComputedStyle(node).borderTopLeftRadius) || 24, h / 2, w / 2), edge = Math.min(24, r);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      // اتجاه وقوة الانحناء حسب البعد عن حافة الكبسولة
-      const cx = Math.max(r, Math.min(w - r, x + .5)), dx = x + .5 - cx, dy = y + .5 - r, d = Math.hypot(dx, dy) || 1;
-      const k = Math.max(0, Math.min(1, (d - (r - edge)) / edge)) ** 2, i = (y * w + x) * 4;
+      const px = x + .5, py = y + .5;
+      let dx = px - Math.max(r, Math.min(w - r, px)), dy = py - Math.max(r, Math.min(h - r, py));
+      const d = Math.hypot(dx, dy) || 1, k = Math.max(0, Math.min(1, (d - (r - edge)) / edge)) ** 2, i = (y * w + x) * 4;
       img.data[i] = 128 - (dx / d) * k * 127; img.data[i + 1] = 128 - (dy / d) * k * 127; img.data[i + 2] = 128; img.data[i + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
     [filter, map].forEach((e) => { e.setAttribute('width', w); e.setAttribute('height', h); });
     map.setAttribute('href', c.toDataURL());
+    node.style.setProperty('--lens', `url(#${id})`);
     node.classList.add('lens');
-  }).observe(node);
-}
-
-// عدسة التبويب النشط: بتكبّر اللي تحتها وبتكسر الضوء عند الحافة (Chrome بس، والباقي ياخد شكل زجاجي عادي)
-function bubbleLens(node) {
-  if (!navigator.userAgentData || !window.ResizeObserver) return;
-  const NS = 'http://www.w3.org/2000/svg';
-  const make = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
-  const svg = make('svg', { width: 0, height: 0, 'aria-hidden': 'true' }); svg.style.position = 'absolute';
-  const filter = make('filter', { id: 'lg-bubble', x: 0, y: 0, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
-  const map = make('feImage', { x: 0, y: 0, result: 'map', preserveAspectRatio: 'none' });
-  filter.append(map, make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: 26, xChannelSelector: 'R', yChannelSelector: 'G' }));
-  svg.append(filter); document.body.append(svg);
-  let last = '';
-  new ResizeObserver(() => {
-    const w = Math.round(node.offsetWidth), h = Math.round(node.offsetHeight); if (!w || !h || last === w + 'x' + h) return; last = w + 'x' + h;
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const dx = (x + .5 - w / 2) / (w / 2), dy = (y + .5 - h / 2) / (h / 2), d = Math.min(1, Math.hypot(dx, dy)), t = Math.max(0, (d - .55) / .45);
-      const k = .32 + .68 * t * t, i = (y * w + x) * 4;
-      img.data[i] = 128 - dx * k * 127; img.data[i + 1] = 128 - dy * k * 127; img.data[i + 2] = 128; img.data[i + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0);
-    [filter, map].forEach((e) => { e.setAttribute('width', w); e.setAttribute('height', h); });
-    map.setAttribute('href', c.toDataURL()); node.classList.add('lens');
   }).observe(node);
 }
 
@@ -169,79 +147,47 @@ export async function mountChrome(active) {
   document.body.prepend(wrap);
   liquidLens(nav);
 
-  // شريط سفلي عائم على الموبايل (زي iOS 26)
-  const dock = el('nav', 'dock glass-regular'); dock.setAttribute('aria-label', 'التنقل السريع');
-  const ind = el('span', 'dock-ind'); dock.append(ind);
-  const dockPages = DOCK.map((d) => d[0]);
-  DOCK.forEach(([h, t, i]) => { const a = el('a', h === active ? 'on' : ''); a.draggable = false; a.href = h; a.append(icon(i), el('b', '', t)); dock.append(a); });
-  const more = el('button', 'dock-more' + (dockPages.includes(active) ? '' : ' on')); more.type = 'button'; more.append(icon('grid'), el('b', '', 'المزيد'));
-  more.setAttribute('aria-expanded', 'false');
-  more.onclick = () => { const o = links.classList.toggle('open'); more.setAttribute('aria-expanded', String(o)); document.body.classList.toggle('sheet-open', o); };
-  links.addEventListener('click', () => { document.body.classList.remove('sheet-open'); more.setAttribute('aria-expanded', 'false'); });
-  document.addEventListener('click', (e) => { if (links.classList.contains('open') && !e.target.closest('.links, .dock, .burger')) { links.classList.remove('open'); document.body.classList.remove('sheet-open'); more.setAttribute('aria-expanded', 'false'); } });
-  dock.append(more); document.body.append(dock);
-  let curX = null;
-  const place = (animate) => {
-    const on = dock.querySelector('.on'); if (!on || !dock.offsetWidth) { ind.style.opacity = 0; return; }
-    const d = dock.getBoundingClientRect(), r = on.getBoundingClientRect(), x = r.left - d.left - 6, y = r.top - d.top - 4;
-    ind.style.width = (r.width + 10) + 'px'; ind.style.height = (r.height + 6) + 'px'; ind.style.opacity = 1; ind.dataset.y = y;
-    const to = 'translate(' + x + 'px,' + y + 'px)';
-    if (animate && curX !== null && Math.abs(curX - x) > 2 && ind.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      // حركة "سائلة": المؤشر بيتمدد وهو ماشي وبعدين بيرجع لحجمه (زي iOS 26)
-      const from = 'translate(' + curX + 'px,' + y + 'px)', mid = 'translate(' + ((curX + x) / 2) + 'px,' + y + 'px) scale(1.28,.9)';
-      ind.animate([{ transform: from }, { transform: mid, offset: .45 }, { transform: to }], { duration: 520, easing: 'cubic-bezier(.3,.9,.4,1)' });
-    }
-    ind.style.transform = to; curX = x;
-    try { sessionStorage.setItem('dockX', String(Math.round(x))); } catch {}
-  };
-  // استمرارية بين الصفحات: المؤشر يبدأ من مكانه في الصفحة اللي فاتت ويتحرك لمكانه الجديد
-  try { const px = parseFloat(sessionStorage.getItem('dockX')); if (!isNaN(px)) curX = px; } catch {}
-  requestAnimationFrame(() => requestAnimationFrame(() => place(true)));
-  // لما تدوس على تبويب: المؤشر يتحرك الأول وبعدين الصفحة تتفتح
-  dock.addEventListener('click', (e) => {
-    const a = e.target.closest('a[href]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.classList.contains('on')) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    e.preventDefault(); dock.querySelectorAll('.on').forEach((n) => n.classList.remove('on')); a.classList.add('on'); place(true);
-    setTimeout(() => { location.href = a.href; }, 260);
+  // شريط التبويبات العائم للموبايل (نفس ستايل liquid-glass-3)
+  const bar = el('nav', 'tabbar'); bar.setAttribute('aria-label', 'التنقل السريع');
+  const drop = el('i', 'tab-drop'); bar.append(drop);
+  const tabs = DOCK.concat([['', 'المزيد', 'grid']]);
+  let at = tabs.findIndex(([h]) => h === active); if (at < 0) at = tabs.length - 1;
+  bar.style.setProperty('--i', at);
+  const items = tabs.map(([h, t, ic], i) => {
+    const a = el(h ? 'a' : 'button', i === at ? 'on' : '');
+    if (h) { a.draggable = false; a.href = h; } else a.type = 'button';
+    a.append(icon(ic), el('span', '', t));
+    a.addEventListener('pointerdown', () => bar.style.setProperty('--i', i));
+    a.addEventListener('pointercancel', () => bar.style.setProperty('--i', at));
+    bar.append(a); return a;
   });
-  // الشريط السفلي يستخبى وانت بتنزل ويرجع وانت بتطلع، والشريط العلوي يصغر
+  const more = items[items.length - 1];
+  more.setAttribute('aria-expanded', 'false');
+  more.onclick = (e) => {
+    e.stopPropagation();
+    at = tabs.length - 1; bar.style.setProperty('--i', at); more.classList.add('on');
+    const o = links.classList.toggle('open');
+    more.setAttribute('aria-expanded', String(o)); document.body.classList.toggle('sheet-open', o);
+  };
+  links.addEventListener('click', () => { document.body.classList.remove('sheet-open'); more.setAttribute('aria-expanded', 'false'); });
+  document.addEventListener('click', (e) => {
+    if (links.classList.contains('open') && !e.target.closest('.links, .tabbar, .burger')) { links.classList.remove('open'); document.body.classList.remove('sheet-open'); more.setAttribute('aria-expanded', 'false'); }
+    if (!e.target.closest('.tabbar button')) bar.style.setProperty('--i', at);
+  });
+  document.body.append(bar);
+  liquidLens(bar);
+  links.querySelectorAll('a').forEach((a, k) => a.style.setProperty('--i', k));
+
+  // الشريط السفلي يصغر وانت بتنزل ويرجع تاني وانت بتطلع، والشريط العلوي يصغر
   let lastY = scrollY, tick = false;
   addEventListener('scroll', () => {
     if (tick) return; tick = true;
     requestAnimationFrame(() => {
       const y = scrollY, dy = y - lastY;
-      if (Math.abs(dy) > 6) { dock.classList.toggle('hide', dy > 0 && y > 140 && !document.body.classList.contains('sheet-open')); lastY = y; }
+      if (Math.abs(dy) > 6) { bar.classList.toggle('mini', dy > 0 && y > 140 && !document.body.classList.contains('sheet-open')); lastY = y; }
       document.querySelector('.nav-wrap')?.classList.toggle('scrolled', y > 30); tick = false;
     });
   }, { passive: true });
-  bubbleLens(ind);
-  // اسحب العدسة بصباعك: وانت بتسحب بتكبّر، وأول ما تسيب بتلزق في أقرب تبويب وتفتحه
-  {
-    let down = null, moved = false, suppress = false, cx = 0;
-    dock.addEventListener('contextmenu', (e) => e.preventDefault()); // منع قايمة الضغط المطوّل (نسخ الرابط/مشاركة) على الشريط
-    dock.addEventListener('dragstart', (e) => e.preventDefault()); // منع سحب الروابط الأصلي اللي بيلغي الإيماءة
-    dock.addEventListener('pointerdown', (e) => { if (e.button) return; down = { x: e.clientX, startX: curX == null ? 0 : curX }; moved = false; });
-    addEventListener('pointermove', (e) => {
-      if (!down) return; const dx = e.clientX - down.x;
-      if (!moved) { if (Math.abs(dx) < 8) return; moved = true; dock.classList.add('drag'); ind.style.transition = 'none'; }
-      cx = Math.max(-6, Math.min(dock.offsetWidth - ind.offsetWidth + 6, down.startX + dx));
-      ind.style.transform = 'translate(' + cx + 'px,' + (ind.dataset.y || 0) + 'px) scale(1.08)';
-    });
-    const end = () => {
-      if (!down) return; const was = moved; down = null; if (!was) return;
-      dock.classList.remove('drag'); ind.style.transition = ''; suppress = true; setTimeout(() => (suppress = false), 450);
-      const mid = cx + ind.offsetWidth / 2 + dock.getBoundingClientRect().left; let best = null, bd = 1e9;
-      dock.querySelectorAll('a, .dock-more').forEach((n) => { const r = n.getBoundingClientRect(), dd = Math.abs(r.left + r.width / 2 - mid); if (dd < bd) { bd = dd; best = n; } });
-      if (!best || best.classList.contains('on')) { place(true); return; }
-      best.click();
-    };
-    addEventListener('pointerup', end); addEventListener('pointercancel', end);
-    dock.addEventListener('click', (e) => { if (suppress && e.isTrusted) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-  }
-  links.querySelectorAll('a').forEach((a, k) => a.style.setProperty('--i', k));
-  addEventListener('resize', () => place()); document.fonts && document.fonts.ready.then(() => place());
-  more.addEventListener('click', () => { dock.querySelectorAll('.on').forEach((n) => n.classList.remove('on')); more.classList.add('on'); place(true); });
-  links.addEventListener('click', () => { if (dockPages.includes(active)) { dock.querySelectorAll('.on').forEach((n) => n.classList.remove('on')); dock.querySelector('a[href="' + active + '"]')?.classList.add('on'); } else more.classList.add('on'); place(true); });
 
   const paintAcct = async () => {
     acct.textContent = ''; const u = await currentUser();
