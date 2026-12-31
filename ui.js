@@ -183,8 +183,9 @@ export async function mountChrome(active) {
   let curX = null;
   const place = (animate) => {
     const on = dock.querySelector('.on'); if (!on || !dock.offsetWidth) { ind.style.opacity = 0; return; }
-    const d = dock.getBoundingClientRect(), r = on.getBoundingClientRect(), x = r.left - d.left - 1, y = r.top - d.top - 1;
-    ind.style.width = r.width + 'px'; ind.style.height = r.height + 'px'; ind.style.opacity = 1; ind.dataset.y = y;
+    // offset* بدل getBoundingClientRect: مش بتتأثر بحركة الدخول (scale) ولا بتصغير الشريط، فالمؤشر يفضل ثابت على التبويب
+    const x = on.offsetLeft, y = on.offsetTop;
+    ind.style.width = on.offsetWidth + 'px'; ind.style.height = on.offsetHeight + 'px'; ind.style.opacity = 1; ind.dataset.y = y;
     const to = 'translate(' + x + 'px,' + y + 'px)';
     if (animate && curX !== null && Math.abs(curX - x) > 2 && ind.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       // حركة "سائلة": المؤشر بيتمدد وهو ماشي وبعدين بيرجع لحجمه (زي iOS 26)
@@ -238,7 +239,10 @@ export async function mountChrome(active) {
     dock.addEventListener('click', (e) => { if (suppress && e.isTrusted) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   }
   links.querySelectorAll('a').forEach((a, k) => a.style.setProperty('--i', k));
-  addEventListener('resize', () => place()); document.fonts && document.fonts.ready.then(() => place());
+  addEventListener('resize', () => place());
+  // أي تغيّر في عرض الشريط (تصغير/تكبير وقت السكرول، أو انتهاء حركة الدخول) يعيد ضبط المؤشر على التبويب النشط
+  if (window.ResizeObserver) new ResizeObserver(() => place()).observe(dock);
+  dock.addEventListener('transitionend', () => place()); dock.addEventListener('animationend', () => place()); document.fonts && document.fonts.ready.then(() => place());
   more.addEventListener('click', () => { dock.querySelectorAll('.on').forEach((n) => n.classList.remove('on')); more.classList.add('on'); place(true); });
   links.addEventListener('click', () => { if (dockPages.includes(active)) { dock.querySelectorAll('.on').forEach((n) => n.classList.remove('on')); dock.querySelector('a[href="' + active + '"]')?.classList.add('on'); } else more.classList.add('on'); place(true); });
 
