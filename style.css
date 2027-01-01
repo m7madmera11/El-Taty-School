@@ -938,3 +938,12 @@ body.sheet-open .nav-wrap { z-index: 75; }
 .wp-gal.multi { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
 .wp-gal.multi .wp-img img { aspect-ratio: 4/3; max-height: none; border-radius: var(--r-md, 14px); }
 .thumb .lock { position: absolute; inset-block-end: 2px; inset-inline-start: 2px; font-size: .65rem; background: rgba(0,0,0,.6); color: #fff; padding: 1px 5px; border-radius: 6px; }
+
+/* لوحة التحكم: مربعات بأيقونات */
+.adm-home[hidden], .a-back[hidden] { display: none; }
+.adm-group { margin: 18px 4px 8px; font-size: .95rem; color: var(--muted); font-weight: 700; }
+.adm-tiles { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.adm-tiles .tile { border: 0; cursor: pointer; font: inherit; font-weight: 700; padding: 14px 6px; font-size: .86rem; line-height: 1.35; -webkit-tap-highlight-color: transparent; }
+.adm-tiles .tile i { width: 52px; height: 52px; }
+.a-back { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin-bottom: 14px; position: sticky; top: 8px; z-index: 30; }
+@media (max-width: 560px) { .adm-tiles { grid-template-columns: repeat(3, 1fr); } }
