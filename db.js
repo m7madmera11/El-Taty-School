@@ -117,6 +117,54 @@ export async function uploadFile(file, folder, opts = {}) {
   if (error) throw error;
   return { path, url: sb.storage.from('media').getPublicUrl(path).data.publicUrl };
 }
+// ---------- صور الأعمال الخاصة (لحد ما الإدارة توافق)
+const PRIV = 'works-private', PRIV_PREFIX = 'private:';
+export const isPrivateRef = (x) => typeof x === 'string' && x.startsWith(PRIV_PREFIX + 'submissions/');
+export async function uploadPrivate(file, folder, opts = {}) {
+  // نفس التصغير والتحقق بتاع uploadFile، لكن في bucket خاص
+  const blobUp = await prepareImage(file, opts);
+  const path = `${folder}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await sb.storage.from(PRIV).upload(path, blobUp, { contentType: 'image/jpeg', cacheControl: '3600' });
+  if (error) throw error;
+  return PRIV_PREFIX + path;
+}
+async function prepareImage(file, opts) {
+  const type = file.type || '';
+  if (!/^image\/(jpeg|png|webp)$/.test(type)) throw new Error('الصور المسموحة: jpg أو png أو webp');
+  try { return await shrink(file, opts.max || 1600, opts.q || 0.82); }
+  catch (e) { throw new Error('تعذّر تجهيز الصورة، جرّب صورة تانية'); }
+}
+// رابط قابل للعرض: الروابط العامة زي ما هي، والخاصة بتتحوّل لرابط مؤقت (ساعة)
+const sigCache = new Map();
+export async function showUrl(ref) {
+  if (!ref) return '';
+  if (!isPrivateRef(ref)) return /^https?:\/\//i.test(ref) ? ref : '';
+  const hit = sigCache.get(ref); if (hit && hit.exp > Date.now()) return hit.url;
+  const { data, error } = await sb.storage.from(PRIV).createSignedUrl(ref.slice(PRIV_PREFIX.length), 3600);
+  if (error || !data) return '';
+  sigCache.set(ref, { url: data.signedUrl, exp: Date.now() + 50 * 60 * 1000 });
+  return data.signedUrl;
+}
+// نقل الصور الخاصة للـ bucket العام عند النشر. بيرجع { urls, done } — done() بتمسح الأصول الخاصة بعد نجاح الحفظ، undo() بتمسح النسخ لو فشل
+export async function publishImages(refs) {
+  const out = [], copied = [], priv = [];
+  try {
+    for (const r of refs) {
+      if (!isPrivateRef(r)) { out.push(r); continue; }
+      const src = r.slice(PRIV_PREFIX.length), dest = 'works/' + src.split('/').slice(2).join('/');
+      const { error } = await sb.storage.from(PRIV).copyTo(src, 'media', dest);
+      if (error) throw new Error('تعذّر نقل صورة للنشر: ' + (error.message || ''));
+      copied.push(dest); priv.push(src);
+      out.push(sb.storage.from('media').getPublicUrl(dest).data.publicUrl);
+    }
+  } catch (e) { if (copied.length) sb.storage.from('media').remove(copied).catch(() => {}); throw e; }
+  return { urls: out, done: () => { if (priv.length) sb.storage.from(PRIV).remove(priv).catch(() => {}); }, undo: () => { if (copied.length) sb.storage.from('media').remove(copied).catch(() => {}); } };
+}
+export async function removeImageRef(ref) {
+  if (isPrivateRef(ref)) { if (sb) await sb.storage.from(PRIV).remove([ref.slice(PRIV_PREFIX.length)]).catch(() => {}); }
+  else await removeFile(ref);
+}
+export const imagesOf = (w) => { const a = Array.isArray(w && w.images) ? w.images.filter((x) => typeof x === 'string' && x) : []; return a.length ? a : (w && w.image_url ? [w.image_url] : []); };
 const pathOf = (url) => { const i = (url || '').indexOf('/media/'); return i < 0 ? null : decodeURIComponent(url.slice(i + 7).split('?')[0]); };
 export async function removeFile(url) {
   const p = pathOf(url);

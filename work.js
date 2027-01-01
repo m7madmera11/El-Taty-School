@@ -1,5 +1,5 @@
-import { list, sb, currentUser } from './db.js?v=3';
-import { $, el, icon, labeled, mountChrome, openLightbox, requireLogin, toast, fmtDate } from './ui.js?v=8';
+import { list, sb, currentUser, showUrl, imagesOf } from './db.js?v=4';
+import { $, el, icon, labeled, mountChrome, openLightbox, requireLogin, toast, fmtDate } from './ui.js?v=9';
 
 const CATMAP = { tech: 'البرمجة والتكنولوجيا', art: 'الرسم والفنون', science: 'الأبحاث العلمية', innovation: 'الابتكارات', literature: 'الأعمال الأدبية' };
 (async () => {
@@ -9,7 +9,14 @@ const CATMAP = { tech: 'البرمجة والتكنولوجيا', art: 'الرس
   if (!w) { box.append(el('div', 'empty', 'العمل غير موجود أو لم يتم نشره بعد')); return; }
   document.title = (w.title || 'عمل') + ' - مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية';
   if (w.status !== 'published') box.append(el('div', 'msg', w.status === 'pending' ? 'هذا العمل بانتظار مراجعة الإدارة، ولا يراه غيرك.' : 'تم رفض هذا العمل.'));
-  if (w.image_url) { const b = el('button', 'wp-img'), i = el('img'); i.src = w.image_url; i.alt = w.title; b.append(i); b.onclick = () => openLightbox([{ url: w.image_url, caption: w.title }]); box.append(b); }
+  const refs = imagesOf(w);
+  if (refs.length) {
+    const g = el('div', 'wp-gal' + (refs.length > 1 ? ' multi' : '')), urls = [];
+    const open = (k) => openLightbox(urls.map((u, n) => ({ url: u, caption: (w.title || '') + (urls.length > 1 ? ' (' + (n + 1) + '/' + urls.length + ')' : '') })).filter((x) => x.url), k);
+    const btns = refs.map((r, k) => { const b = el('button', 'wp-img'), i = el('img'); i.alt = (w.title || '') + ' ' + (k + 1); b.type = 'button'; b.append(i); b.onclick = () => open(k); g.append(b); return { b, i }; });
+    box.append(g);
+    refs.forEach((r, k) => showUrl(r).then((u) => { urls[k] = u; if (u) btns[k].i.src = u; else btns[k].b.remove(); }));
+  }
   const body = el('div', 'wp-body'); body.append(el('h1', '', w.title || 'عمل'));
   const chips = el('div', 'chips-row'); [CATMAP[w.category], w.school_year && '🎓 ' + w.school_year, w.grade].filter(Boolean).forEach((x) => chips.append(el('span', 'chip', x))); body.append(chips);
   if (w.show_name && w.student_name) body.append(el('p', 'wp-by', 'بواسطة: ' + w.student_name));

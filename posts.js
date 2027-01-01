@@ -1,5 +1,7 @@
-import { sb, list, insert, update, remove, profilesMap, currentUser, myProfile, onAuth, youtubeId } from './db.js?v=3';
-import { $, el, icon, labeled, mountChrome, avatarEl, fmtTime, openLightbox, requireLogin, toast, makeModal, observeReveal } from './ui.js?v=8';
+import { sb, list, insert, update, remove, profilesMap, currentUser, myProfile, onAuth, youtubeId } from './db.js?v=4';
+import { $, el, icon, labeled, mountChrome, avatarEl, fmtTime, openLightbox, requireLogin, toast, makeModal, observeReveal } from './ui.js?v=9';
+const pickerSet = new Set();
+document.addEventListener('click', (e) => { pickerSet.forEach((p) => { if (!p.wrap.isConnected) pickerSet.delete(p); else if (!p.wrap.contains(e.target)) p.picker.classList.remove('on'); }); });
 document.querySelector('.sb-ic')?.append(icon('search')); { const cq = document.getElementById('clearQ'); if (cq) { cq.textContent = ''; cq.append(icon('close')); } }
 
 const PAGE = 10;
@@ -144,7 +146,7 @@ function renderPost(P) {
   btn.onclick = () => { if (long) { long = false; return; } const mine = myReaction(P); react(P, mine ? null : 'like'); };
   wrap.addEventListener('mouseenter', () => { if (matchMedia('(hover:hover)').matches) hov = setTimeout(() => picker.classList.add('on'), 350); });
   wrap.addEventListener('mouseleave', () => { clearTimeout(hov); picker.classList.remove('on'); });
-  document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) picker.classList.remove('on'); });
+  pickerSet.add({ wrap, picker });
 
   const cb = labeled(el('button', 'act'), 'chat', 'تعليق'); cb.onclick = () => toggleComments(P, true);
   const sh = labeled(el('button', 'act'), 'share', 'مشاركة'); sh.onclick = () => share(P);

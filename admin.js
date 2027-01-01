@@ -1,5 +1,5 @@
-import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, youtubeId, profilesMap } from './db.js?v=3';
-import { $, el, toast, fmtTime } from './ui.js?v=8';
+import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, showUrl, imagesOf, publishImages, removeImageRef, isPrivateRef, youtubeId, profilesMap } from './db.js?v=4';
+import { $, el, toast, fmtTime } from './ui.js?v=9';
 
 let me = null;
 const panel = $('#panel');
@@ -50,6 +50,31 @@ function makeField(f, value, onChange) {
     pv.append(img, file, clear); wrap.append(pv); paint();
     return { node: wrap, get: () => cur || null };
   }
+  if (f.type === 'imgs') {
+    let arr = Array.isArray(value) ? [...value] : [];
+    const grid = el('div', 'thumbs'), file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.multiple = true;
+    const paint = () => {
+      grid.textContent = '';
+      arr.forEach((ref, k) => {
+        const t = el('div', 'thumb'), i = el('img'), x = el('button', '', '✕'); x.type = 'button'; x.title = 'حذف الصورة';
+        showUrl(ref).then((u) => { if (u) i.src = u; });
+        x.onclick = () => { arr.splice(k, 1); paint(); };
+        t.append(i, x); if (isPrivateRef(ref)) t.append(el('small', 'lock', '🔒 خاصة')); grid.append(t);
+      });
+      if (!arr.length) grid.append(el('div', 'hint', 'لا توجد صور'));
+    };
+    file.onchange = async () => {
+      const files = [...file.files]; file.value = '';
+      for (let n = 0; n < files.length; n++) {
+        if (arr.length >= 10) { toast('أقصى عدد ١٠ صور'); break; }
+        toast(`جاري رفع الصورة ${n + 1} من ${files.length}...`);
+        try { const r = await uploadFile(files[n], f.folder || 'works', f.opts); arr.push(r.url); paint(); } catch (e) { showErr(e); break; }
+      }
+      toast('تم الرفع. اضغط حفظ');
+    };
+    wrap.append(grid, file, el('div', 'hint', 'حتى ١٠ صور. الأولى هي الغلاف. الصور المرسلة من الطلاب تفضل خاصة 🔒 لحد ما تنشر العمل.')); paint();
+    return { node: wrap, get: () => arr };
+  }
   if (f.type === 'filelink') {
     const t = el('input', 'field'); t.dir = 'ltr'; t.value = value || ''; t.placeholder = 'https://...';
     const file = el('input'); file.type = 'file'; file.accept = 'application/pdf'; file.style.marginTop = '6px';
@@ -91,13 +116,16 @@ async function crud(box, cfg) {
     const d = el('details', 'a-card'); d.open = open;
     const sum = el('summary', '', label(r)); d.append(sum);
     const body = el('div', 'a-body'), got = {};
-    fields.forEach((f) => { const fld = makeField(f, r[f.key]); got[f.key] = fld; body.append(fld.node); });
+    fields.forEach((f) => { const fld = makeField(f, f.init ? f.init(r) : r[f.key]); got[f.key] = fld; body.append(fld.node); });
     const acts = el('div', 'a-actions'), save = el('button', 'btn clay sm', 'حفظ'), del = el('button', 'btn danger sm', 'حذف');
     save.onclick = async () => {
       const patch = {}; fields.forEach((f) => (patch[f.key] = got[f.key].get()));
       save.disabled = true;
+      let hook = null;
       try {
-        await update(cfg.table, r.id, patch);
+        if (cfg.beforeSave) hook = await cfg.beforeSave(r, patch);
+        try { await update(cfg.table, r.id, patch); } catch (e) { if (hook && hook.undo) hook.undo(); throw e; }
+        if (hook && hook.done) hook.done();
         fields.filter((f) => f.type === 'img').forEach((f) => { if (r[f.key] && r[f.key] !== patch[f.key]) removeFile(r[f.key]); });
         Object.assign(r, patch); sum.textContent = label(r); toast('تم الحفظ ✓');
       } catch (e) { showErr(e); } finally { save.disabled = false; }
@@ -161,6 +189,15 @@ const A = (key, label, extra = {}) => ({ key, label, type: 'area', ...extra });
 const IMG = (key, label, folder, opts) => ({ key, label, type: 'img', folder, opts });
 const SORT = { key: 'sort', label: 'الترتيب (رقم أصغر = أول)', type: 'num' };
 
+// نشر عمل: الصور الخاصة بتتنقل للـ bucket العام أول ما الحالة تبقى "منشور"
+async function worksBeforeSave(r, patch) {
+  let refs = Array.isArray(patch.images) ? patch.images : imagesOf(r);
+  const removed = imagesOf(r).filter((x) => !refs.includes(x));
+  let pub = null;
+  if (patch.status === 'published' && refs.some(isPrivateRef)) { pub = await publishImages(refs); refs = pub.urls; }
+  patch.images = refs; patch.image_url = refs.find((x) => !isPrivateRef(x)) || '';
+  return { done: () => { if (pub) pub.done(); removed.forEach((x) => removeImageRef(x)); }, undo: () => { if (pub) pub.undo(); } };
+}
 const SECTIONS = [
   { id: 'settings', title: 'الرئيسية', run: renderSettings },
   { id: 'posts', title: 'المنشورات', run: renderPosts },
@@ -172,7 +209,7 @@ const SECTIONS = [
   { id: 'honor', title: 'لوحة الشرف', run: renderHonor },
   { id: 'gallery', title: 'ألبومات المعرض', run: (b) => crud(b, albumCfg('gallery', 'ألبومات المعرض')) },
   { id: 'library', title: 'المكتبة', run: (b) => crud(b, albumCfg('library', 'ألبومات مكتبة المدرسة')) },
-  { id: 'works', title: 'أعمال الطلاب', run: (b) => crud(b, { title: 'معرض أعمال الطلاب', table: 'works', order: 'created_at', desc: true, defaults: { status: 'published' }, hint: 'الأعمال اللي الطلاب بيرسلوها بتظهر هنا بعلامة 🟡 (بانتظار المراجعة). غيّر الحالة إلى "منشور" عشان تظهر للزوار، أو "مرفوض". علّم "إظهار اسم الطالب" فقط لو في موافقة على نشر الاسم.', label: (r) => ({ pending: '🟡 ', rejected: '⛔ ', published: '' }[r.status] || '') + (r.title || '(بدون عنوان)') + (r.student_name ? ' — ' + r.student_name : ''), fields: [T('title', 'عنوان العمل'), { key: 'status', label: 'الحالة', type: 'sel', options: [{ value: 'pending', label: '🟡 بانتظار المراجعة' }, { value: 'published', label: 'منشور' }, { value: 'rejected', label: 'مرفوض' }] }, { key: 'category', label: 'المجال', type: 'sel', options: [{ value: 'tech', label: 'البرمجة والتكنولوجيا' }, { value: 'art', label: 'الرسم والفنون' }, { value: 'science', label: 'الأبحاث العلمية' }, { value: 'innovation', label: 'الابتكارات' }, { value: 'literature', label: 'الأعمال الأدبية' }] }, T('student_name', 'اسم الطالب أو الفريق'), { key: 'show_name', label: 'إظهار اسم الطالب في الموقع (بعد الموافقة على النشر)', type: 'bool' }, T('grade', 'الصف'), T('school_year', 'السنة الدراسية', { ph: 'مثال: 2025/2026' }), IMG('image_url', 'صورة العمل', 'works'), A('description', 'وصف تفصيلي')] }) },
+  { id: 'works', title: 'أعمال الطلاب', run: (b) => crud(b, { title: 'معرض أعمال الطلاب', table: 'works', order: 'created_at', desc: true, defaults: { status: 'published' }, hint: 'الأعمال اللي الطلاب بيرسلوها بتظهر هنا بعلامة 🟡 (بانتظار المراجعة). غيّر الحالة إلى "منشور" عشان تظهر للزوار، أو "مرفوض". علّم "إظهار اسم الطالب" فقط لو في موافقة على نشر الاسم.', label: (r) => ({ pending: '🟡 ', rejected: '⛔ ', published: '' }[r.status] || '') + (r.title || '(بدون عنوان)') + (r.student_name ? ' — ' + r.student_name : ''), fields: [T('title', 'عنوان العمل'), { key: 'status', label: 'الحالة', type: 'sel', options: [{ value: 'pending', label: '🟡 بانتظار المراجعة' }, { value: 'published', label: 'منشور' }, { value: 'rejected', label: 'مرفوض' }] }, { key: 'category', label: 'المجال', type: 'sel', options: [{ value: 'tech', label: 'البرمجة والتكنولوجيا' }, { value: 'art', label: 'الرسم والفنون' }, { value: 'science', label: 'الأبحاث العلمية' }, { value: 'innovation', label: 'الابتكارات' }, { value: 'literature', label: 'الأعمال الأدبية' }] }, T('student_name', 'اسم الطالب أو الفريق'), { key: 'show_name', label: 'إظهار اسم الطالب في الموقع (بعد الموافقة على النشر)', type: 'bool' }, T('grade', 'الصف'), T('school_year', 'السنة الدراسية', { ph: 'مثال: 2025/2026' }), { key: 'images', label: 'صور العمل', type: 'imgs', folder: 'works', opts: { max: 1600 }, init: (r) => imagesOf(r) }, A('description', 'وصف تفصيلي')], onDelete: async (r) => () => imagesOf(r).forEach((x) => removeImageRef(x)), beforeSave: worksBeforeSave }) },
   { id: 'certs', title: 'الشهادات الصادرة', run: renderCerts },
   { id: 'cert', title: 'منشئ الشهادات', run: (b) => { const h = el('div', 'a-head'); h.append(el('h2', '', 'منشئ الشهادات')); const c = el('div', 'glass pad'); c.append(el('p', '', 'اعمل شهادة تقدير باسم أي طالب (أو اختاره من لوحة الشرف) واطبعها أو احفظها PDF.')); const a = el('a', 'btn clay', 'فتح منشئ الشهادات'); a.href = 'certificate.html'; c.append(a); b.append(h, c); } },
   { id: 'libfiles', title: 'ملفات المكتبة', run: (b) => crud(b, { title: 'مكتبة الكتب والملفات', table: 'library_items', order: 'created_at', desc: true, hint: 'ارفع ملف PDF (حتى 20 ميجا) أو الصق رابط. اكتب الصف والمادة بنفس الشكل كل مرة عشان البحث والفلترة يشتغلوا صح.', fields: [T('title', 'عنوان الكتاب أو الملف'), { key: 'category', label: 'النوع', type: 'sel', options: [{ value: 'book', label: 'كتاب' }, { value: 'notes', label: 'ملخص / مذكرة' }, { value: 'exam', label: 'امتحان / نماذج' }, { value: 'other', label: 'أخرى' }] }, T('grade', 'الصف', { ph: 'مثال: الصف الأول الثانوي' }), T('subject', 'المادة'), A('description', 'وصف مختصر'), { key: 'file_url', label: 'ملف PDF', type: 'filelink', folder: 'library' }, IMG('cover_url', 'صورة الغلاف (اختياري)', 'library', { max: 800 })] }) },

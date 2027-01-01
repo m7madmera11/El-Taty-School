@@ -1,6 +1,6 @@
 import {
   configured, list, getSettings, currentUser, myProfile, onAuth, signIn, signUp, signOut, updateMyProfile, resetRequest, verifyReset, setPassword, uploadFile, removeFile
-} from './db.js?v=3';
+} from './db.js?v=4';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const el = (tag, cls = '', text = null) => {
@@ -291,16 +291,17 @@ export function observeReveal(root = document) {
 }
 
 // ---------- نافذة عامة ----------
+const modalStack = []; let modalKey = false;
 export function makeModal(title, sub) {
   const m = el('div', 'modal'), s = el('div', 'sheet glass'), x = el('button', 'x'); x.append(icon('close'));
   x.setAttribute('aria-label', 'إغلاق');
   const h = el('h3', '', title); s.append(x, h);
   if (sub) s.append(el('p', 'sub', sub));
   m.append(s); document.body.append(m);
-  const close = () => { m.classList.remove('on'); document.body.style.overflow = ''; m.dispatchEvent(new Event('closed')); };
+  const close = () => { m.classList.remove('on'); document.body.style.overflow = ''; const k = modalStack.indexOf(m); if (k >= 0) modalStack.splice(k, 1); m.dispatchEvent(new Event('closed')); };
   x.onclick = close; m.onclick = (e) => { if (e.target === m) close(); };
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && m.classList.contains('on')) close(); });
-  const open = () => { m.classList.add('on'); document.body.style.overflow = 'hidden'; };
+  if (!modalKey) { modalKey = true; addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !modalStack.length) return; const top = modalStack[modalStack.length - 1]; const b = top.querySelector('.x'); if (b) b.click(); }); }
+  const open = () => { m.classList.add('on'); document.body.style.overflow = 'hidden'; if (!modalStack.includes(m)) modalStack.push(m); };
   return { m, s, h, open, close };
 }
 
@@ -543,3 +544,14 @@ function openRecovery() {
 window.addEventListener('sb-recovery', () => setTimeout(openRecovery, 300));
 window.addEventListener('sb-recovery-failed', () => setTimeout(() => toast('الرابط انتهت صلاحيته. اطلب رابط جديد من «نسيت كلمة المرور»'), 500));
 if (window.__recoveryError) setTimeout(() => toast('الرابط انتهت صلاحيته. اطلب رابط جديد من «نسيت كلمة المرور»'), 800);
+
+// بديل onerror (سياسة CSP بتمنع الـ inline handlers)
+(() => {
+  const fix = (i) => {
+    if (i.dataset.fallback && !i.dataset.fbDone) { i.dataset.fbDone = '1'; i.src = i.dataset.fallback; }
+    else if (i.hasAttribute('data-hide-on-error')) { i.dataset.bad = 1; i.hidden = true; }
+  };
+  document.addEventListener('error', (e) => { if (e.target && e.target.tagName === 'IMG') fix(e.target); }, true);
+  const sweep = () => document.querySelectorAll('img[data-fallback],img[data-hide-on-error]').forEach((i) => { if (i.complete && i.naturalWidth === 0 && i.getAttribute('src')) fix(i); });
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', sweep); else sweep();
+})();
