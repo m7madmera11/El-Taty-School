@@ -1,12 +1,13 @@
-import { list } from './db.js?v=3';
-import { $, el, mountChrome, avatarEl, observeReveal } from './ui.js?v=8';
+import { list } from './db.js?v=4';
+import { $, el, mountChrome, avatarEl, observeReveal } from './ui.js?v=9';
 
 (async () => {
   await mountChrome('index.html');
   const rows = (await list('management', (q) => q.eq('kind', 'former'))).filter((r) => r.name);
   // الترتيب حسب سنة البداية لو متكتبة كأرقام، وإلا بالترتيب اليدوي
   const yr = (r) => parseInt((r.from_year || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10);
-  rows.sort((a, b) => (isNaN(yr(b)) || isNaN(yr(a)) ? a.sort - b.sort : yr(b) - yr(a)));
+  const hasY = (r) => !isNaN(yr(r));
+  rows.sort((a, b) => (hasY(a) && hasY(b) ? yr(b) - yr(a) : hasY(a) ? -1 : hasY(b) ? 1 : (a.sort || 0) - (b.sort || 0)));
   const tl = $('#timeline');
   if (!rows.length) tl.append(el('div', 'empty glass', 'سيتم إضافة أسماء المديرين السابقين قريباً'));
   rows.forEach((r) => {

@@ -160,6 +160,21 @@ export function createClient(url, anon) {
           } catch (e) { offline(); return { data: null, error: { message: NET + ' [رفع الصورة]' } }; }
         },
         getPublicUrl(path) { return { data: { publicUrl: url + '/storage/v1/object/public/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/') } }; },
+        async createSignedUrl(path, expires = 3600) {
+          try {
+            const r = await fetch(url + '/storage/v1/object/sign/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/'), { method: 'POST', headers: await headers({ 'Content-Type': 'application/json' }), body: JSON.stringify({ expiresIn: expires }) });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok || !d.signedURL) return { data: null, error: errOf(d, r) };
+            return { data: { signedUrl: url + '/storage/v1' + d.signedURL }, error: null };
+          } catch (e) { offline(); return { data: null, error: { message: NET } }; }
+        },
+        async copyTo(srcPath, destBucket, destPath) {
+          try {
+            const r = await fetch(url + '/storage/v1/object/copy', { method: 'POST', headers: await headers({ 'Content-Type': 'application/json' }), body: JSON.stringify({ bucketId: bucket, sourceKey: srcPath, destinationBucket: destBucket, destinationKey: destPath }) });
+            const d = await r.json().catch(() => ({}));
+            return r.ok ? { data: d, error: null } : { data: null, error: errOf(d, r) };
+          } catch (e) { offline(); return { data: null, error: { message: NET } }; }
+        },
         async remove(paths) {
           try {
             const r = await fetch(url + '/storage/v1/object/' + bucket, { method: 'DELETE', headers: await headers({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefixes: paths }) });
