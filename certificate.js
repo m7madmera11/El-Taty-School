@@ -1,6 +1,6 @@
-import { list, myProfile, getSettings, configured, sb, insert } from './db.js?v=2';
+import { list, myProfile, getSettings, configured, sb, insert } from './db.js?v=3';
 import { qrCanvas } from './qr.js?v=1';
-import { $, el, mountChrome, fmtDate } from './ui.js?v=7';
+import { $, el, mountChrome, fmtDate, localDate } from './ui.js?v=8';
 
 
 // ---- رسم الشهادة على canvas وتحويلها لملف PDF حقيقي (من غير مكتبات خارجية) ----
@@ -136,7 +136,7 @@ async function downloadPdfInner() {
   const students = (await list('honor_students', (q) => q.order('sort'))).filter((s) => s.name);
   const sel = $('#cStudent'); sel.append(Object.assign(el('option', '', '— اكتب الاسم يدوي —'), { value: '' }));
   students.forEach((s) => sel.append(Object.assign(el('option', '', s.name + (s.school_year ? ' — ' + s.school_year : '')), { value: s.id })));
-  $('#cDate').value = new Date().toISOString().slice(0, 10);
+  $('#cDate').value = localDate();
   const paint = () => {
     $('#vSchool').textContent = (S && S.school && S.school.name) || 'مدرسة الشهيد إسماعيل أحمد الطنطي الثانوية';
     $('#vKind').textContent = $('#cKind').value;

@@ -1,6 +1,6 @@
 import {
   configured, list, getSettings, currentUser, myProfile, onAuth, signIn, signUp, signOut, updateMyProfile, resetRequest, verifyReset, setPassword, uploadFile, removeFile
-} from './db.js?v=2';
+} from './db.js?v=3';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const el = (tag, cls = '', text = null) => {
@@ -9,6 +9,8 @@ export const el = (tag, cls = '', text = null) => {
   if (text != null) e.textContent = text;
   return e;
 };
+// تاريخ اليوم بتوقيت الجهاز (مش UTC) عشان بين 12 و2 بالليل ما يرجعش "إمبارح"
+export const localDate = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 export const initial = (name) => ((name || '').replace(/^(أ\.|أ\/|د\.|م\.)\s*/, '').trim().charAt(0)) || '؟';
 export const fmtDate = (d) => { try { return new Date(d).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return ''; } };
 export const fmtTime = (d) => { try { return new Date(d).toLocaleString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
@@ -230,8 +232,8 @@ export async function mountChrome(active) {
     const end = () => {
       if (!down) return; const was = moved; down = null; if (!was) return;
       dock.classList.remove('drag'); ind.style.transition = ''; suppress = true; setTimeout(() => (suppress = false), 450);
-      const mid = cx + ind.offsetWidth / 2 + dock.getBoundingClientRect().left; let best = null, bd = 1e9;
-      dock.querySelectorAll('a, .dock-more').forEach((n) => { const r = n.getBoundingClientRect(), dd = Math.abs(r.left + r.width / 2 - mid); if (dd < bd) { bd = dd; best = n; } });
+      const mid = cx + ind.offsetWidth / 2; let best = null, bd = 1e9;
+      dock.querySelectorAll('a, .dock-more').forEach((n) => { const dd = Math.abs(n.offsetLeft + n.offsetWidth / 2 - mid); if (dd < bd) { bd = dd; best = n; } });
       if (!best || best.classList.contains('on')) { place(true); return; }
       best.click();
     };
@@ -246,10 +248,12 @@ export async function mountChrome(active) {
   more.addEventListener('click', () => { dock.querySelectorAll('.on').forEach((n) => n.classList.remove('on')); more.classList.add('on'); place(true); });
   links.addEventListener('click', () => { if (dockPages.includes(active)) { dock.querySelectorAll('.on').forEach((n) => n.classList.remove('on')); dock.querySelector('a[href="' + active + '"]')?.classList.add('on'); } else more.classList.add('on'); place(true); });
 
+  let acctTok = 0;
   const paintAcct = async () => {
-    acct.textContent = ''; const u = await currentUser();
+    const my = ++acctTok; const u = await currentUser(); if (my !== acctTok) return;
+    acct.textContent = '';
     if (!u) { acct.append(icon('user')); acct.title = 'تسجيل الدخول'; return; }
-    const p = await myProfile();
+    const p = await myProfile(); if (my !== acctTok) return; acct.textContent = '';
     if (p && p.avatar_url) { const i = el('img'); i.src = p.avatar_url; acct.append(i); } else acct.textContent = initial((p && p.name) || u.email);
     acct.title = (p && p.name) || '';
   };
@@ -429,8 +433,10 @@ async function openProfile() {
       try {
         const patch = { name: name.value.trim().slice(0, 60) }; if (!patch.name) { msg.textContent = 'الاسم مطلوب'; return; }
         const u = await currentUser();
-        if (av.files[0]) { const up = await uploadFile(av.files[0], 'avatars/' + u.id, { max: 400, q: 0.8 }); if (profUI.oldAvatar) removeFile(profUI.oldAvatar); patch.avatar_url = up.url; }
-        await updateMyProfile(patch); av.value = ''; window.dispatchEvent(new Event('profile-changed'));
+        if (av.files[0]) { const up = await uploadFile(av.files[0], 'avatars/' + u.id, { max: 400, q: 0.8 }); patch.avatar_url = up.url; }
+        await updateMyProfile(patch);
+        if (patch.avatar_url) { if (profUI.oldAvatar) removeFile(profUI.oldAvatar); profUI.oldAvatar = patch.avatar_url; } // نمسح الصورة القديمة بعد نجاح الحفظ بس
+        av.value = ''; window.dispatchEvent(new Event('profile-changed'));
         msg.className = 'msg ok'; msg.textContent = 'تم الحفظ ✓';
       } catch (er) { msg.textContent = 'تعذّر الحفظ: ' + (er.message || ''); } finally { save.disabled = false; }
     };
@@ -459,7 +465,7 @@ async function maybePopup(rows) {
       const md = makeModal('خبر عاجل'); md.s.classList.add('urgent');
       md.s.append(el('p', 'urgent-txt', it.text));
       const row = el('div', 'urgent-btns');
-      if (it.href) { const go = el('a', 'btn clay', 'اعرض الخبر'); go.href = it.href; go.onclick = () => { if (it.href.startsWith('posts.html') && /posts\.html$/.test(location.pathname)) { md.close(); } }; row.append(go); }
+      if (it.href) { const go = el('a', 'btn clay', 'اعرض الخبر'); go.href = it.href; go.onclick = () => { try { seen.push(it.id); localStorage.setItem('seen-urgent', JSON.stringify(seen.slice(-50))); } catch {} if (it.href.startsWith('posts.html') && /posts\.html$/.test(location.pathname)) { md.close(); } }; row.append(go); }
       const ok = el('button', 'btn glass-btn', 'حسناً'); ok.onclick = () => md.close(); row.append(ok); md.s.append(row);
       md.m.addEventListener('closed', () => { try { seen.push(it.id); localStorage.setItem('seen-urgent', JSON.stringify(seen.slice(-50))); } catch {} });
       md.open();
@@ -471,7 +477,7 @@ async function maybePopup(rows) {
 async function showAnnouncements() {
   try {
     if (!configured || document.getElementById('annBar')) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDate();
     const rows = (await list('announcements', (q) => q.eq('active', true).order('created_at', { ascending: false }))).filter((r) => r.text && (!r.ends_on || r.ends_on >= today));
     maybePopup(rows);
     if (!rows.length) return;

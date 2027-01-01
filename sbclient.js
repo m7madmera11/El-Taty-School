@@ -17,6 +17,7 @@ export function createClient(url, anon) {
   try { session = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { session = null; }
   const save = () => { try { session ? localStorage.setItem(KEY, JSON.stringify(session)) : localStorage.removeItem(KEY); } catch (e) { /* مفيش تخزين */ } };
   const emit = (ev) => subs.slice().forEach((f) => { try { f(ev, session); } catch (e) { console.warn(e); } });
+  try { window.addEventListener('storage', (e) => { if (e.key !== KEY) return; try { session = JSON.parse(e.newValue || 'null'); } catch (x) { session = null; } emit(session ? 'TOKEN_REFRESHED' : 'SIGNED_OUT'); }); } catch (e) { /* تجاهل */ }
   const offline = () => { try { window.dispatchEvent(new Event('sb-offline')); } catch (e) { /* تجاهل */ } };
 
   const mkSession = (d) => {
@@ -33,7 +34,12 @@ export function createClient(url, anon) {
           const r = await net(url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: session.refresh_token }) });
           const d = await r.json();
           if (r.ok && d.access_token) { session = mkSession(d); save(); emit('TOKEN_REFRESHED'); }
-          else if (r.status >= 400 && r.status < 500) { session = null; save(); emit('SIGNED_OUT'); }
+          else if (r.status === 400 || r.status === 401 || r.status === 403) {
+            // تاب تانية ممكن تكون جدّدت الجلسة قبلنا: لو لقينا جلسة أحدث في التخزين نستخدمها بدل ما نطلّع المستخدم
+            let other = null; try { other = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { other = null; }
+            if (other && other.refresh_token && other.refresh_token !== session.refresh_token) { session = other; emit('TOKEN_REFRESHED'); }
+            else { session = null; save(); emit('SIGNED_OUT'); }
+          }
         } catch (e) { offline(); }
         refreshing = null;
       })();

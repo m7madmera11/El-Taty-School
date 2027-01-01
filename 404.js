@@ -1,2 +1,2 @@
-import { mountChrome } from './ui.js?v=7';
+import { mountChrome } from './ui.js?v=8';
 mountChrome('');

@@ -1,4 +1,4 @@
-import { createClient } from './sbclient.js?v=1';
+import { createClient } from './sbclient.js?v=2';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=1';
 import { normalizeSettings } from './defaults.js?v=1';
 
@@ -21,12 +21,14 @@ export async function insert(table, row) {
   return data;
 }
 export async function update(table, id, patch) {
-  const { error } = await sb.from(table).update(patch).eq('id', id);
+  const { data, error } = await sb.from(table).update(patch).eq('id', id).select('id');
   if (error) throw error;
+  if (!data || !data.length) throw new Error('ما اتحفظش: مفيش صلاحية أو السجل مش موجود');
 }
 export async function remove(table, id) {
-  const { error } = await sb.from(table).delete().eq('id', id);
+  const { data, error } = await sb.from(table).delete().eq('id', id).select('id');
   if (error) throw error;
+  if (!data || !data.length) throw new Error('ما اتحذفش: مفيش صلاحية أو السجل مش موجود');
 }
 export async function getSettings() {
   const rows = await list('settings', (q) => q.eq('id', 1));

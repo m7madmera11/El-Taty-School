@@ -1,5 +1,5 @@
-import { list } from './db.js?v=2';
-import { $, el, mountChrome, openLightbox, fmtDate, observeReveal } from './ui.js?v=7';
+import { list } from './db.js?v=3';
+import { $, el, mountChrome, openLightbox, fmtDate, observeReveal, localDate } from './ui.js?v=8';
 
 const KINDS = { event: 'فعالية', exam: 'امتحان', holiday: 'إجازة', activity: 'نشاط' };
 let schedules = [], events = [], tab = 'class', grade = '';
@@ -44,7 +44,7 @@ function render() {
 }
 
 function renderCalendar(view) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDate();
   const rows = events.filter((e) => e.title);
   if (!rows.length) { view.append(el('div', 'empty glass', 'لا توجد أحداث في التقويم بعد')); return; }
   const upcoming = rows.filter((e) => e.date >= today), past = rows.filter((e) => e.date < today).reverse();

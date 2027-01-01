@@ -1,5 +1,5 @@
-import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, youtubeId, profilesMap } from './db.js?v=2';
-import { $, el, toast, fmtTime } from './ui.js?v=7';
+import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, youtubeId, profilesMap } from './db.js?v=3';
+import { $, el, toast, fmtTime } from './ui.js?v=8';
 
 let me = null;
 const panel = $('#panel');
@@ -195,7 +195,7 @@ function albumCfg(kind, title) {
 function buildTabs() {
   const tabs = $('#tabs'); tabs.textContent = '';
   SECTIONS.filter((s) => !s.admin || me.role === 'admin').forEach((s, i) => {
-    const b = el('button', '', s.title); b.onclick = () => { [...tabs.children].forEach((x) => x.classList.toggle('on', x === b)); panel.textContent = 'جاري التحميل...'; const box = el('div'); Promise.resolve(s.run(box)).then(() => { panel.textContent = ''; panel.append(box); }).catch((e) => { panel.textContent = ''; showErr(e); }); };
+    const b = el('button', '', s.title); b.onclick = () => { const my = ++tabSeq; [...tabs.children].forEach((x) => x.classList.toggle('on', x === b)); panel.textContent = 'جاري التحميل...'; const box = el('div'); Promise.resolve(s.run(box)).then(() => { if (my !== tabSeq) return; panel.textContent = ''; panel.append(box); }).catch((e) => { if (my !== tabSeq) return; panel.textContent = ''; showErr(e); }); };
     tabs.append(b); if (i === 0) b.click();
   });
 }
@@ -415,10 +415,13 @@ async function renderUsers(box) {
 
 // ----- نسخة احتياطية (للمدير)
 const BACKUP_TABLES = ['settings', 'profiles', 'management', 'subjects', 'teachers', 'teacher_files', 'talents', 'honor_students', 'albums', 'album_photos', 'works', 'news', 'events', 'faq', 'posts', 'post_media', 'reactions', 'comments', 'comment_reactions', 'reports', 'contact_messages', 'announcements', 'schedules', 'library_items', 'work_likes', 'certificates'];
+let tabSeq = 0;
+const ORDER_BY = { reactions: 'post_id,user_id', comment_reactions: 'comment_id,user_id', work_likes: 'work_id,user_id', certificates: 'code' }; // جداول مفاتيحها مش id
 async function readAll(t) {
   const out = []; let from = 0;
   for (;;) {
-    const { data, error } = await sb.from(t).select('*').range(from, from + 999);
+    let q = sb.from(t).select('*'); (ORDER_BY[t] || 'id').split(',').forEach((c) => { q = q.order(c); });
+    const { data, error } = await q.range(from, from + 999);
     if (error) throw new Error(t + ': ' + error.message);
     out.push(...(data || [])); if (!data || data.length < 1000) break; from += 1000;
   }

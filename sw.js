@@ -9,6 +9,7 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
+  if (/\/(admin|certificate)\.html$/.test(u.pathname)) return; // صفحات الإدارة مش بتتخزّن كاش
   e.respondWith(
     fetch(r).then(res => {
       if (res.ok) { const c = res.clone(); caches.open(CACHE).then(ch => ch.put(r, c)); }
