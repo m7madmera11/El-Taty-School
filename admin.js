@@ -1,5 +1,5 @@
 import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, showUrl, imagesOf, publishImages, removeImageRef, isPrivateRef, youtubeId, profilesMap } from './db.js?v=4';
-import { $, el, toast, fmtTime } from './ui.js?v=9';
+import { $, el, icon, toast, fmtTime } from './ui.js?v=9';
 
 let me = null;
 const panel = $('#panel');
@@ -229,12 +229,39 @@ function albumCfg(kind, title) {
   return { title, table: 'albums', filter: ['kind', kind], defaults: { kind }, sortNew: true, hint: 'كل ألبوم له عنوان ووصف وصورة غلاف، وبداخله صور بعدد غير محدود.', fields: [T('title', 'عنوان الألبوم'), A('description', 'وصف'), IMG('cover_url', 'صورة الغلاف (لو سبتها فاضية بتتاخد أول صورة)', 'albums'), SORT], extra: photosManager, onDelete: deleteAlbumPhotos };
 }
 
+const GROUPS = [
+  ['المحتوى', [['settings', 'home'], ['posts', 'news'], ['news', 'mega'], ['announce', 'mega'], ['gallery', 'photo'], ['library', 'shelf'], ['libfiles', 'book']]],
+  ['المدرسة والناس', [['principal', 'user'], ['staff', 'user'], ['former', 'user'], ['teachers', 'cap'], ['subjects', 'book'], ['honor', 'star'], ['works', 'spark']]],
+  ['الجداول والشهادات', [['schedules', 'cal'], ['events', 'cal'], ['faq', 'help'], ['cert', 'cap'], ['certs', 'doc']]],
+  ['التواصل', [['messages', 'mail'], ['reports', 'pin']]],
+  ['النظام', [['users', 'user'], ['audit', 'doc'], ['backup', 'grid']]]
+];
 function buildTabs() {
-  const tabs = $('#tabs'); tabs.textContent = '';
-  SECTIONS.filter((s) => !s.admin || me.role === 'admin').forEach((s, i) => {
-    const b = el('button', '', s.title); b.onclick = () => { const my = ++tabSeq; [...tabs.children].forEach((x) => x.classList.toggle('on', x === b)); panel.textContent = 'جاري التحميل...'; const box = el('div'); Promise.resolve(s.run(box)).then(() => { if (my !== tabSeq) return; panel.textContent = ''; panel.append(box); }).catch((e) => { if (my !== tabSeq) return; panel.textContent = ''; showErr(e); }); };
-    tabs.append(b); if (i === 0) b.click();
+  document.querySelectorAll('.a-back').forEach((x) => x.remove());
+  const grid = $('#tabs'); grid.textContent = ''; grid.className = 'adm-home';
+  const allowed = SECTIONS.filter((s) => !s.admin || me.role === 'admin'), byId = Object.fromEntries(allowed.map((s) => [s.id, s]));
+  const bar = el('div', 'a-back glass'); bar.hidden = true;
+  const back = el('button', 'btn glass-btn sm', '→ كل الأقسام'); back.type = 'button';
+  const ttl = el('b', '', ''); bar.append(back, ttl); grid.after(bar);
+  const home = () => { tabSeq++; bar.hidden = true; grid.hidden = false; panel.textContent = ''; };
+  const open = (s) => {
+    const my = ++tabSeq; grid.hidden = true; bar.hidden = false; ttl.textContent = s.title; panel.textContent = 'جاري التحميل...'; scrollTo(0, 0);
+    const box = el('div');
+    Promise.resolve(s.run(box)).then(() => { if (my !== tabSeq) return; panel.textContent = ''; panel.append(box); }).catch((e) => { if (my !== tabSeq) return; panel.textContent = ''; showErr(e); });
+  };
+  const route = () => { const s = byId[decodeURIComponent((location.hash || '').slice(1))]; if (s) open(s); else home(); };
+  back.onclick = () => { if (location.hash) history.back(); else home(); };
+  GROUPS.forEach(([title, items]) => {
+    const list2 = items.filter(([id]) => byId[id]); if (!list2.length) return;
+    grid.append(el('h3', 'adm-group', title));
+    const row = el('div', 'tiles adm-tiles');
+    list2.forEach(([id, ic]) => {
+      const t = el('button', 'tile glass'), i = el('i'); t.type = 'button'; i.append(icon(ic)); t.append(i, el('span', '', byId[id].title));
+      t.onclick = () => { location.hash = id; }; row.append(t);
+    });
+    grid.append(row);
   });
+  addEventListener('hashchange', route); route();
 }
 
 // ----- المعلمون
