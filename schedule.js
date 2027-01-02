@@ -1,4 +1,4 @@
-import { list } from './db.js?v=5';
+import { list } from './db.js?v=6';
 import { $, el, mountChrome, openLightbox, fmtDate, observeReveal, localDate } from './ui.js?v=10';
 
 const KINDS = { event: 'فعالية', exam: 'امتحان', holiday: 'إجازة', activity: 'نشاط' };

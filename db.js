@@ -1,4 +1,4 @@
-import { createClient } from './sbclient.js?v=2';
+import { createClient } from './sbclient.js?v=3';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=1';
 import { normalizeSettings } from './defaults.js?v=1';
 
@@ -194,4 +194,41 @@ export async function removeFile(url) {
 export function youtubeId(u) {
   const m = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/.exec(u || '');
   return m ? m[1] : '';
+}
+
+// ---------- تنظيف الملفات اليتيمة (ملفات في التخزين مفيش حاجة بتشاور عليها)
+async function listMediaRecursive(prefix = '', depth = 0) {
+  const out = []; let offset = 0;
+  for (;;) {
+    const { data, error } = await sb.storage.from('media').list(prefix, { limit: 100, offset });
+    if (error) throw error;
+    for (const it of data) {
+      const path = prefix ? prefix + '/' + it.name : it.name;
+      if (it.id === null || it.id === undefined) { if (depth < 4) out.push(...(await listMediaRecursive(path, depth + 1))); }
+      else out.push({ path, size: (it.metadata && it.metadata.size) || 0, at: it.created_at || it.updated_at || '' });
+    }
+    if (data.length < 100) break; offset += 100;
+  }
+  return out;
+}
+const REF_COLS = [['album_photos', ['url']], ['albums', ['cover_url']], ['certificates', ['pdf_url', 'preview_url']], ['honor_students', ['certificate_url', 'photo_url']], ['library_items', ['cover_url', 'file_url']], ['management', ['photo_url']], ['post_media', ['url']], ['profiles', ['avatar_url']], ['schedules', ['file_url', 'image_url']], ['teacher_files', ['url']], ['teachers', ['photo_url']], ['works', ['image_url', 'images']], ['settings', ['data']]];
+export async function findOrphanFiles(graceHours = 24) {
+  // لو أي جدول فشل نقراه نوقف: غير كده ممكن نعتبر ملف شغّال "يتيم"
+  const refs = new Set(); let total = 0;
+  const add = (v) => { if (typeof v === 'string') { const m = v.match(/\/object\/public\/media\/([^?#"\s\\]+)/g); if (m) m.forEach((x) => { refs.add(decodeURIComponent(x.split('/object/public/media/')[1])); total++; }); } else if (v && typeof v === 'object') add(JSON.stringify(v)); };
+  for (const [t, cols] of REF_COLS) {
+    for (let from = 0; ; from += 1000) {
+      const { rows, error } = await listStrict(t, (q) => q.order(t === 'certificates' ? 'code' : t === 'profiles' || t === 'settings' ? 'id' : 'id').range(from, from + 999));
+      if (error) throw new Error('تعذّر قراءة ' + t + '، وقفنا التنظيف عشان منمسحش حاجة غلط');
+      rows.forEach((r) => cols.forEach((c) => add(r[c])));
+      if (rows.length < 1000) break;
+    }
+  }
+  if (!total) throw new Error('مالقيتش أي ملف مربوط. ده غير طبيعي، وقفنا التنظيف للأمان');
+  const files = await listMediaRecursive();
+  const cutoff = Date.now() - graceHours * 3600 * 1000;
+  return { total: files.length, orphans: files.filter((f) => !refs.has(f.path) && (!f.at || new Date(f.at).getTime() < cutoff)) };
+}
+export async function deleteMediaPaths(paths) {
+  for (let i = 0; i < paths.length; i += 50) { const { error } = await sb.storage.from('media').remove(paths.slice(i, i + 50)); if (error) throw error; }
 }

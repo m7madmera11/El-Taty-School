@@ -1,6 +1,6 @@
 import {
   configured, list, getSettings, currentUser, myProfile, onAuth, signIn, signUp, signOut, updateMyProfile, resetRequest, verifyReset, setPassword, uploadFile, removeFile
-} from './db.js?v=5';
+} from './db.js?v=6';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const el = (tag, cls = '', text = null) => {

@@ -1,4 +1,4 @@
-import { list } from './db.js?v=5';
+import { list } from './db.js?v=6';
 import { $, el, icon, mountChrome, makeModal, observeReveal, fmtDate } from './ui.js?v=10';
 import { safeUrl } from './defaults.js?v=1';
 
