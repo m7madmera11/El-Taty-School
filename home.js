@@ -1,4 +1,4 @@
-import { list, profilesMap, sb } from './db.js?v=5';
+import { list, profilesMap, sb } from './db.js?v=6';
 import { $, el, icon, labeled, mountChrome, makeModal, avatarEl, fmtDate, COLORS, observeReveal } from './ui.js?v=10';
 
 const ICONS = ['ع', 'E', 'F', '⚗', 'ت', '∑', '‹›', 'ف'];

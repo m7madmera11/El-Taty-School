@@ -1,4 +1,4 @@
-import { list, myProfile, getSettings, configured, sb, insert } from './db.js?v=5';
+import { list, myProfile, getSettings, configured, sb, insert } from './db.js?v=6';
 import { qrCanvas } from './qr.js?v=1';
 import { $, el, mountChrome, fmtDate, localDate } from './ui.js?v=10';
 

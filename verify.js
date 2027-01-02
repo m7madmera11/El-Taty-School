@@ -1,4 +1,4 @@
-import { sb } from './db.js?v=5';
+import { sb } from './db.js?v=6';
 import { $, el, mountChrome, fmtDate } from './ui.js?v=10';
 import { safeUrl } from './defaults.js?v=1';
 

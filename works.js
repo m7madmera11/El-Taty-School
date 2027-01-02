@@ -1,4 +1,4 @@
-import { list, listStrict, sb, currentUser, uploadFile, uploadPrivate, removeImageRef, showUrl, imagesOf } from './db.js?v=5';
+import { list, listStrict, sb, currentUser, uploadFile, uploadPrivate, removeImageRef, showUrl, imagesOf } from './db.js?v=6';
 import { $, el, icon, labeled, mountChrome, makeModal, observeReveal, requireLogin, toast } from './ui.js?v=10';
 
 export const CATS = [['tech', 'البرمجة والتكنولوجيا'], ['art', 'الرسم والفنون'], ['science', 'الأبحاث العلمية'], ['innovation', 'الابتكارات'], ['literature', 'الأعمال الأدبية']];

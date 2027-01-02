@@ -1,4 +1,4 @@
-import { list } from './db.js?v=5';
+import { list } from './db.js?v=6';
 import { $, el, icon, mountChrome, avatarEl, observeReveal, makeModal, openLightbox, toast } from './ui.js?v=10';
 
 (async () => {

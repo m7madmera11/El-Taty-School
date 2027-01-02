@@ -160,6 +160,13 @@ export function createClient(url, anon) {
           } catch (e) { offline(); return { data: null, error: { message: NET + ' [رفع الصورة]' } }; }
         },
         getPublicUrl(path) { return { data: { publicUrl: url + '/storage/v1/object/public/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/') } }; },
+        async list(prefix = '', o = {}) {
+          try {
+            const r = await fetch(url + '/storage/v1/object/list/' + bucket, { method: 'POST', headers: await headers({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefix, limit: o.limit || 100, offset: o.offset || 0, sortBy: { column: 'name', order: 'asc' } }) });
+            const d = await r.json().catch(() => null);
+            return r.ok && Array.isArray(d) ? { data: d, error: null } : { data: null, error: errOf(d, r) };
+          } catch (e) { offline(); return { data: null, error: { message: NET } }; }
+        },
         async createSignedUrl(path, expires = 3600) {
           try {
             const r = await fetch(url + '/storage/v1/object/sign/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/'), { method: 'POST', headers: await headers({ 'Content-Type': 'application/json' }), body: JSON.stringify({ expiresIn: expires }) });

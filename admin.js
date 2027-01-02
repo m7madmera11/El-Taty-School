@@ -1,4 +1,4 @@
-import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, showUrl, imagesOf, publishImages, removeImageRef, isPrivateRef, youtubeId, profilesMap } from './db.js?v=5';
+import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, showUrl, imagesOf, findOrphanFiles, deleteMediaPaths, publishImages, removeImageRef, isPrivateRef, youtubeId, profilesMap } from './db.js?v=6';
 import { $, el, icon, toast, fmtTime } from './ui.js?v=10';
 
 let me = null;
@@ -518,6 +518,38 @@ async function renderBackup(box) {
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
       a.download = 'tanty-backup-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       st.textContent = 'تم تنزيل النسخة (' + total + ' سجل) ✓'; toast('تم تنزيل النسخة الاحتياطية');
+    } catch (e) { st.textContent = ''; showErr(e); } finally { btn.disabled = false; }
+  };
+  renderCleanup(box);
+}
+
+// تنظيف الملفات اليتيمة: بيعرض الأول، وانت اللي بتأكد المسح
+function renderCleanup(box) {
+  const card = el('div', 'glass pad'); card.style.marginTop = '14px';
+  card.append(el('h3', '', 'تنظيف الملفات الزيادة'), el('p', 'hint', 'بيدوّر على ملفات في التخزين مفيش حاجة في الموقع بتستخدمها (صور قديمة اتبدلت أو اتشالت). بيعرضها لك الأول، وما بيمسحش غير اللي تأكده. الملفات اللي اترفعت من أقل من ٢٤ ساعة بيسيبها.'));
+  const btn = el('button', 'btn glass-btn', 'افحص الملفات'), st = el('div', 'hint'), listBox = el('div', 'orph'); st.style.marginTop = '10px';
+  card.append(btn, st, listBox); box.append(card);
+  const fmt = (b) => (b > 1048576 ? (b / 1048576).toFixed(1) + ' ميجا' : Math.max(1, Math.round(b / 1024)) + ' كيلو');
+  btn.onclick = async () => {
+    btn.disabled = true; listBox.textContent = ''; st.textContent = 'جاري الفحص...';
+    try {
+      const { total, orphans } = await findOrphanFiles(24);
+      if (!orphans.length) { st.textContent = 'تمام ✓ كل الملفات (' + total + ') مستخدمة، مفيش حاجة زيادة'; return; }
+      const sum = orphans.reduce((a, f) => a + (Number(f.size) || 0), 0), chosen = new Set(orphans.map((f) => f.path));
+      st.textContent = 'لقيت ' + orphans.length + ' ملف زيادة (' + fmt(sum) + ') من أصل ' + total + '. شيل علامة أي ملف عايز تسيبه:';
+      orphans.forEach((f) => {
+        const row = el('label', 'chk'), c = el('input'); c.type = 'checkbox'; c.checked = true;
+        c.onchange = () => { c.checked ? chosen.add(f.path) : chosen.delete(f.path); go.disabled = !chosen.size; go.textContent = 'مسح المحدد (' + chosen.size + ')'; };
+        const a = el('a', '', f.path); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.href = sb.storage.from('media').getPublicUrl(f.path).data.publicUrl; a.dir = 'ltr';
+        row.append(c, a, el('small', '', ' — ' + fmt(Number(f.size) || 0))); listBox.append(row);
+      });
+      const go = el('button', 'btn danger', 'مسح المحدد (' + chosen.size + ')'); go.style.marginTop = '10px';
+      go.onclick = async () => {
+        if (!chosen.size || !confirm('هتمسح ' + chosen.size + ' ملف نهائياً. لا يمكن التراجع. متأكد؟')) return;
+        go.disabled = true;
+        try { await deleteMediaPaths([...chosen]); toast('تم مسح ' + chosen.size + ' ملف ✓'); listBox.textContent = ''; st.textContent = 'تم المسح. اضغط "افحص الملفات" تاني للتأكد.'; } catch (e) { showErr(e); go.disabled = false; }
+      };
+      listBox.append(go);
     } catch (e) { st.textContent = ''; showErr(e); } finally { btn.disabled = false; }
   };
 }
