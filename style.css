@@ -947,3 +947,51 @@ body.sheet-open .nav-wrap { z-index: 75; }
 .adm-tiles .tile i { width: 52px; height: 52px; }
 .a-back { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin-bottom: 14px; position: sticky; top: 8px; z-index: 30; }
 @media (max-width: 560px) { .adm-tiles { grid-template-columns: repeat(3, 1fr); } }
+
+/* a11y */
+/* تخطي إلى المحتوى */
+.skip { position: fixed; top: 8px; inset-inline-start: 8px; z-index: 10000; padding: 12px 20px; border-radius: 12px; background: #10343a; color: #fff; font-weight: 700; text-decoration: none; transform: translateY(-300%); }
+.skip:focus, .skip:focus-visible { transform: none; outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #10343a; }
+main:focus { outline: none; }
+
+/* حلقة التركيز */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.btn:focus-visible, .icon-btn:focus-visible, .links a:focus-visible, .dock a:focus-visible, .dock button:focus-visible, .act:focus-visible { outline: 3px solid var(--clay, #d2603c); outline-offset: 2px; }
+.lightbox :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.searchbar input:focus-visible { outline: 3px solid var(--clay, #d2603c); outline-offset: 4px; border-radius: 8px; }
+
+/* أهداف اللمس 44px (المساحة اللي بتتضغط أكبر من الشكل المرئي) */
+.icon-btn { min-width: 44px; min-height: 44px; }
+.searchbar .icon-btn { min-width: 0; min-height: 0; overflow: visible; position: relative; }
+.sheet .x, .lightbox .close, .filters button, .chips button, .auth-tabs button, .dock a, .searchbar .icon-btn { position: relative; }
+.sheet .x { position: absolute; }
+.lightbox .close { position: absolute; }
+.sheet .x::after, .lightbox .close::after, .filters button::after, .chips button::after, .auth-tabs button::after, .dock a::after, .searchbar .icon-btn::after { content: ''; position: absolute; inset: -6px; }
+.lightbox .nav-b { min-width: 44px; min-height: 44px; }
+
+/* عناوين النوافذ (h2 بدل h3) */
+.sheet h2 { font-size: 22px; padding-inline-end: 44px; }
+.sheet.urgent h2 { color: #c0392b; }
+
+/* لوحة التحكم */
+h2.adm-group { font-family: inherit; line-height: inherit; letter-spacing: inherit; margin-block: 18px 8px; font-weight: 700; }
+.adm-tiles a.tile { text-decoration: none; }
+
+/* تباين الألوان (الوضع الفاتح) */
+:root:not([data-theme="dark"]) { --muted: #5f656c; }
+:root:not([data-theme="dark"]) .msg { color: #a52a1d; }
+:root:not([data-theme="dark"]) .msg.ok { color: #1f6a3f; }
+:root[data-theme="dark"] .msg { color: #ff9c8f; }
+:root[data-theme="dark"] .msg.ok { color: #7fdca5; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .dock, .nav, .sheet, .lightbox, .modal, .glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .dock, .nav, .sheet, .glass { background: var(--bg) !important; }
+  .modal { background: rgba(6, 24, 28, .72) !important; }
+  .lightbox { background: rgba(5, 18, 20, .98) !important; }
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-theme="dark"]) { --glass-line: rgba(16, 52, 58, .6); --line: rgba(16, 52, 58, .5); --muted: #3f464c; }
+  :root[data-theme="dark"] { --glass-line: rgba(255, 255, 255, .55); --line: rgba(255, 255, 255, .5); --muted: #cfdcde; }
+}

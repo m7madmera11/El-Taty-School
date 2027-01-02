@@ -1,5 +1,5 @@
-import { list } from './db.js?v=4';
-import { $, el, icon, mountChrome, openLightbox, observeReveal } from './ui.js?v=9';
+import { list } from './db.js?v=5';
+import { $, el, icon, mountChrome, openLightbox, observeReveal } from './ui.js?v=10';
 
 (async () => {
   await mountChrome('gallery.html');

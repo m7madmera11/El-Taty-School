@@ -1,5 +1,5 @@
-import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, showUrl, imagesOf, publishImages, removeImageRef, isPrivateRef, youtubeId, profilesMap } from './db.js?v=4';
-import { $, el, icon, toast, fmtTime } from './ui.js?v=9';
+import { sb, configured, lastProfileError, currentUser, list, insert, update, remove, getSettings, saveSettings, myProfile, signIn, signOut, uploadFile, removeFile, showUrl, imagesOf, publishImages, removeImageRef, isPrivateRef, youtubeId, profilesMap } from './db.js?v=5';
+import { $, el, icon, toast, fmtTime } from './ui.js?v=10';
 
 let me = null;
 const panel = $('#panel');
@@ -73,7 +73,7 @@ function makeField(f, value, onChange) {
       toast('تم الرفع. اضغط حفظ');
     };
     wrap.append(grid, file, el('div', 'hint', 'حتى ١٠ صور. الأولى هي الغلاف. الصور المرسلة من الطلاب تفضل خاصة 🔒 لحد ما تنشر العمل.')); paint();
-    return { node: wrap, get: () => arr };
+    return { node: wrap, get: () => [...arr], set: (v) => { arr = Array.isArray(v) ? [...v] : []; paint(); } };
   }
   if (f.type === 'filelink') {
     const t = el('input', 'field'); t.dir = 'ltr'; t.value = value || ''; t.placeholder = 'https://...';
@@ -127,7 +127,9 @@ async function crud(box, cfg) {
         try { await update(cfg.table, r.id, patch); } catch (e) { if (hook && hook.undo) hook.undo(); throw e; }
         if (hook && hook.done) hook.done();
         fields.filter((f) => f.type === 'img').forEach((f) => { if (r[f.key] && r[f.key] !== patch[f.key]) removeFile(r[f.key]); });
-        Object.assign(r, patch); sum.textContent = label(r); toast('تم الحفظ ✓');
+        Object.assign(r, patch);
+        fields.forEach((f) => { if (f.type === 'imgs' && f.key in patch && got[f.key].set) got[f.key].set(patch[f.key]); });
+        sum.textContent = label(r); toast('تم الحفظ ✓');
       } catch (e) { showErr(e); } finally { save.disabled = false; }
     };
     del.onclick = async () => {
@@ -191,11 +193,15 @@ const SORT = { key: 'sort', label: 'الترتيب (رقم أصغر = أول)', 
 
 // نشر عمل: الصور الخاصة بتتنقل للـ bucket العام أول ما الحالة تبقى "منشور"
 async function worksBeforeSave(r, patch) {
-  let refs = Array.isArray(patch.images) ? patch.images : imagesOf(r);
-  const removed = imagesOf(r).filter((x) => !refs.includes(x));
+  const before = imagesOf(r);
+  let refs = Array.isArray(patch.images) ? patch.images : before;
+  const removed = before.filter((x) => !refs.includes(x));
+  const changed = refs.length !== before.length || refs.some((x, k) => x !== before[k]);
+  const privInvolved = refs.some(isPrivateRef) || removed.some(isPrivateRef);
   let pub = null;
-  if (patch.status === 'published' && refs.some(isPrivateRef)) { pub = await publishImages(refs); refs = pub.urls; }
-  patch.images = refs; patch.image_url = refs.find((x) => !isPrivateRef(x)) || '';
+  if (patch.status === 'published' && refs.some(isPrivateRef)) { pub = await publishImages(refs, r.submitter_id || undefined); refs = pub.urls; }
+  if (changed || pub || privInvolved || 'images' in r) patch.images = refs; else delete patch.images;
+  patch.image_url = refs.find((x) => !isPrivateRef(x)) || '';
   return { done: () => { if (pub) pub.done(); removed.forEach((x) => removeImageRef(x)); }, undo: () => { if (pub) pub.undo(); } };
 }
 const SECTIONS = [
@@ -243,26 +249,34 @@ function buildTabs() {
   const bar = el('div', 'a-back glass'); bar.hidden = true;
   const back = el('button', 'btn glass-btn sm', '→ كل الأقسام'); back.type = 'button';
   const ttl = el('b', '', ''); bar.append(back, ttl); grid.after(bar);
-  const home = () => { tabSeq++; bar.hidden = true; grid.hidden = false; panel.textContent = ''; };
+  ttl.tabIndex = -1;
+  const home = (focus) => { tabSeq++; bar.hidden = true; grid.hidden = false; panel.textContent = ''; if (focus) { const t0 = grid.querySelector('a.tile'); if (t0) t0.focus(); } };
   const open = (s) => {
-    const my = ++tabSeq; grid.hidden = true; bar.hidden = false; ttl.textContent = s.title; panel.textContent = 'جاري التحميل...'; scrollTo(0, 0);
+    const my = ++tabSeq; grid.hidden = true; bar.hidden = false; ttl.textContent = s.title; panel.textContent = 'جاري التحميل...'; scrollTo(0, 0); ttl.focus();
     const box = el('div');
     Promise.resolve(s.run(box)).then(() => { if (my !== tabSeq) return; panel.textContent = ''; panel.append(box); }).catch((e) => { if (my !== tabSeq) return; panel.textContent = ''; showErr(e); });
   };
-  const route = () => { const s = byId[decodeURIComponent((location.hash || '').slice(1))]; if (s) open(s); else home(); };
-  back.onclick = () => { if (location.hash) history.back(); else home(); };
+  const route = (focus) => { let id = ''; try { id = decodeURIComponent((location.hash || '').slice(1)); } catch (e) { /* hash غير صالح */ } const s = byId[id]; if (s) open(s); else home(focus); };
+  back.onclick = () => {
+    if (location.hash && hadNav) history.back();
+    else { home(true); if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
+  };
   GROUPS.forEach(([title, items]) => {
     const list2 = items.filter(([id]) => byId[id]); if (!list2.length) return;
-    grid.append(el('h3', 'adm-group', title));
+    grid.append(el('h2', 'adm-group', title));
     const row = el('div', 'tiles adm-tiles');
     list2.forEach(([id, ic]) => {
-      const t = el('button', 'tile glass'), i = el('i'); t.type = 'button'; i.append(icon(ic)); t.append(i, el('span', '', byId[id].title));
-      t.onclick = () => { location.hash = id; }; row.append(t);
+      const t = el('a', 'tile glass'), i = el('i'); t.href = '#' + id; i.setAttribute('aria-hidden', 'true'); i.append(icon(ic)); t.append(i, el('span', '', byId[id].title));
+      row.append(t);
     });
     grid.append(row);
   });
-  addEventListener('hashchange', route); route();
+  if (tabsHash) removeEventListener('hashchange', tabsHash);
+  hadNav = false;
+  tabsHash = () => { hadNav = true; route(true); };
+  addEventListener('hashchange', tabsHash); route(false);
 }
+let tabsHash = null, hadNav = false;
 
 // ----- المعلمون
 async function renderTeachers(box) {

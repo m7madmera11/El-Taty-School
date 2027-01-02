@@ -1,5 +1,5 @@
-import { list } from './db.js?v=4';
-import { $, el, mountChrome, avatarEl, observeReveal } from './ui.js?v=9';
+import { list } from './db.js?v=5';
+import { $, el, mountChrome, avatarEl, observeReveal } from './ui.js?v=10';
 
 (async () => {
   await mountChrome('index.html');

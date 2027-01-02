@@ -1,6 +1,6 @@
 import {
   configured, list, getSettings, currentUser, myProfile, onAuth, signIn, signUp, signOut, updateMyProfile, resetRequest, verifyReset, setPassword, uploadFile, removeFile
-} from './db.js?v=4';
+} from './db.js?v=5';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const el = (tag, cls = '', text = null) => {
@@ -16,15 +16,22 @@ export const fmtDate = (d) => { try { return new Date(d).toLocaleDateString('ar-
 export const fmtTime = (d) => { try { return new Date(d).toLocaleString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
 export const COLORS = ['#d2603c', '#1d6f6f', '#b8862b', '#6b4f8f', '#3f7d4e', '#2f5d9e', '#a84560', '#7a6a3a'];
 
-export function avatarEl(name, url, cls = '') {
+// nameShown: الاسم ظاهر جنب الصورة (الافتراضي) فالصورة زخرفية وبتاخد alt فاضي عشان قارئ الشاشة ما يكرّره
+export function avatarEl(name, url, cls = '', nameShown = true) {
   const a = el('div', 'avatar ' + cls);
-  if (url) { const i = el('img'); i.src = url; i.alt = name || ''; i.loading = 'lazy'; a.append(i); } else a.textContent = initial(name);
+  if (url) { const i = el('img'); i.src = url; i.alt = nameShown ? '' : (name || ''); i.loading = 'lazy'; a.append(i); } else { a.textContent = initial(name); if (nameShown) a.setAttribute('aria-hidden', 'true'); else if (name) { a.setAttribute('role', 'img'); a.setAttribute('aria-label', name); } }
   return a;
 }
 
 let toastT;
+const ensureToast = () => {
+  let t = document.querySelector('.toast');
+  if (!t && document.body) { t = el('div', 'toast'); t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); t.setAttribute('aria-atomic', 'true'); document.body.append(t); }
+  return t;
+};
+ensureToast();
 export function toast(msg) {
-  let t = $('.toast'); if (!t) { t = el('div', 'toast'); document.body.append(t); }
+  const t = ensureToast(); if (!t) return;
   t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600);
 }
 
@@ -154,9 +161,9 @@ export async function mountChrome(active) {
   const logo = el('img'); logo.onerror = () => { logo.onerror = null; logo.src = 'logo.png'; }; logo.src = 'logo-256.png'; logo.alt = 'شعار المدرسة';
   brand.append(logo, el('span', '', settings.school.name));
   const links = el('div', 'links');
-  NAV.forEach(([h, t, i]) => { const a = el('a', h === active ? 'on' : ''); a.href = h; a.append(icon(i), el('span', '', t)); links.append(a); });
-  const theme = el('button', 'icon-btn'); theme.setAttribute('aria-label', 'تبديل الوضع الليلي');
-  const setIcon = () => { theme.textContent = ''; theme.append(icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')); };
+  NAV.forEach(([h, t, i]) => { const a = el('a', h === active ? 'on' : ''); a.href = h; if (h === active) a.setAttribute('aria-current', 'page'); a.append(icon(i), el('span', '', t)); links.append(a); });
+  const theme = el('button', 'icon-btn'); theme.type = 'button'; theme.setAttribute('aria-label', 'تبديل الوضع الليلي');
+  const setIcon = () => { const dk = document.documentElement.dataset.theme === 'dark'; theme.textContent = ''; theme.append(icon(dk ? 'sun' : 'moon')); theme.setAttribute('aria-pressed', String(dk)); };
   setIcon();
   theme.onclick = () => {
     const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -169,13 +176,19 @@ export async function mountChrome(active) {
   nav.append(brand, links, theme, acct, burger);
   wrap.append(nav);
   document.body.prepend(wrap);
+  // رابط "تخطي إلى المحتوى" لازم يكون أول عنصر في الصفحة (قبل الهيدر اللي بيتضاف بالجافاسكريبت)
+  const skip = document.querySelector('a.skip');
+  if (skip) {
+    document.body.prepend(skip);
+    skip.addEventListener('click', (e) => { const mn = document.getElementById('main'); if (!mn) return; e.preventDefault(); mn.focus({ preventScroll: true }); mn.scrollIntoView(); });
+  }
   liquidLens(nav);
 
   // شريط سفلي عائم على الموبايل (زي iOS 26)
   const dock = el('nav', 'dock glass-regular'); dock.setAttribute('aria-label', 'التنقل السريع');
   const ind = el('span', 'dock-ind'); dock.append(ind);
   const dockPages = DOCK.map((d) => d[0]);
-  DOCK.forEach(([h, t, i]) => { const a = el('a', h === active ? 'on' : ''); a.draggable = false; a.href = h; a.append(icon(i), el('b', '', t)); dock.append(a); });
+  DOCK.forEach(([h, t, i]) => { const a = el('a', h === active ? 'on' : ''); if (h === active) a.setAttribute('aria-current', 'page'); a.draggable = false; a.href = h; a.append(icon(i), el('b', '', t)); dock.append(a); });
   const more = el('button', 'dock-more' + (dockPages.includes(active) ? '' : ' on')); more.type = 'button'; more.append(icon('grid'), el('b', '', 'المزيد'));
   more.setAttribute('aria-expanded', 'false');
   more.onclick = () => { const o = links.classList.toggle('open'); more.setAttribute('aria-expanded', String(o)); document.body.classList.toggle('sheet-open', o); };
@@ -184,6 +197,7 @@ export async function mountChrome(active) {
   dock.append(more); document.body.append(dock); liquidLens(dock);
   let curX = null;
   const place = (animate) => {
+    dock.querySelectorAll('a').forEach((n) => { if (n.classList.contains('on')) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current'); });
     const on = dock.querySelector('.on'); if (!on || !dock.offsetWidth) { ind.style.opacity = 0; return; }
     // offset* بدل getBoundingClientRect: مش بتتأثر بحركة الدخول (scale) ولا بتصغير الشريط، فالمؤشر يفضل ثابت على التبويب
     const x = on.offsetLeft, y = on.offsetTop;
@@ -254,7 +268,7 @@ export async function mountChrome(active) {
     acct.textContent = '';
     if (!u) { acct.append(icon('user')); acct.title = 'تسجيل الدخول'; return; }
     const p = await myProfile(); if (my !== acctTok) return; acct.textContent = '';
-    if (p && p.avatar_url) { const i = el('img'); i.src = p.avatar_url; acct.append(i); } else acct.textContent = initial((p && p.name) || u.email);
+    if (p && p.avatar_url) { const i = el('img'); i.src = p.avatar_url; i.alt = ''; acct.append(i); } else acct.textContent = initial((p && p.name) || u.email);
     acct.title = (p && p.name) || '';
   };
   acct.onclick = async () => ((await currentUser()) ? openProfile() : openAuth());
@@ -291,17 +305,53 @@ export function observeReveal(root = document) {
 }
 
 // ---------- نافذة عامة ----------
-const modalStack = []; let modalKey = false;
+// كل الطبقات المفتوحة (نوافذ + معرض الصور) في مكدس واحد: Escape بيقفل الأعلى بس، والـ Tab محصور جواه
+const modalStack = []; let modalKey = false, modalSeq = 0;
+const FOCUSABLE = 'a[href],button,input,select,textarea,summary,[tabindex]';
+const focusables = (root) => [...root.querySelectorAll(FOCUSABLE)].filter((n) => !n.disabled && n.tabIndex >= 0 && n.type !== 'hidden' && !n.closest('[hidden]') && n.getClientRects().length > 0);
+const restoreFocus = (n) => { try { if (n && n.isConnected && typeof n.focus === 'function') n.focus({ preventScroll: true }); } catch {} };
+const lockScroll = () => { document.body.style.overflow = 'hidden'; };
+const unlockScroll = () => { if (!modalStack.length) document.body.style.overflow = ''; };
+function layerKeys() {
+  if (modalKey) return; modalKey = true;
+  addEventListener('keydown', (e) => {
+    if (!modalStack.length) return;
+    const top = modalStack[modalStack.length - 1];
+    if (e.key === 'Escape') { e.preventDefault(); top.close(); return; }
+    if (e.key === 'Tab') {
+      const f = focusables(top.root); if (!f.length) { e.preventDefault(); return; }
+      const first = f[0], last = f[f.length - 1], a = document.activeElement;
+      if (!top.root.contains(a)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+      return;
+    }
+    if (top.onKey) top.onKey(e);
+  });
+}
 export function makeModal(title, sub) {
-  const m = el('div', 'modal'), s = el('div', 'sheet glass'), x = el('button', 'x'); x.append(icon('close'));
+  const m = el('div', 'modal'), s = el('div', 'sheet glass'), x = el('button', 'x'); x.type = 'button'; x.append(icon('close'));
   x.setAttribute('aria-label', 'إغلاق');
-  const h = el('h3', '', title); s.append(x, h);
+  const h = el('h2', '', title); h.id = 'modal-title-' + (++modalSeq);
+  s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-labelledby', h.id);
+  s.append(x, h);
   if (sub) s.append(el('p', 'sub', sub));
   m.append(s); document.body.append(m);
-  const close = () => { m.classList.remove('on'); document.body.style.overflow = ''; const k = modalStack.indexOf(m); if (k >= 0) modalStack.splice(k, 1); m.dispatchEvent(new Event('closed')); };
+  let prevFocus = null;
+  const layer = { root: m, close: () => close() };
+  const close = () => {
+    const k = modalStack.indexOf(layer), was = k >= 0;
+    m.classList.remove('on'); if (was) modalStack.splice(k, 1); unlockScroll();
+    if (was) { const p = prevFocus; prevFocus = null; restoreFocus(p); }
+    m.dispatchEvent(new Event('closed'));
+  };
   x.onclick = close; m.onclick = (e) => { if (e.target === m) close(); };
-  if (!modalKey) { modalKey = true; addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !modalStack.length) return; const top = modalStack[modalStack.length - 1]; const b = top.querySelector('.x'); if (b) b.click(); }); }
-  const open = () => { m.classList.add('on'); document.body.style.overflow = 'hidden'; if (!modalStack.includes(m)) modalStack.push(m); };
+  layerKeys();
+  const open = () => {
+    if (!modalStack.includes(layer)) { prevFocus = document.activeElement; modalStack.push(layer); }
+    m.classList.add('on'); lockScroll();
+    x.focus({ preventScroll: true }); requestAnimationFrame(() => { if (m.classList.contains('on') && !m.contains(document.activeElement)) x.focus({ preventScroll: true }); });
+  };
   return { m, s, h, open, close };
 }
 
@@ -313,7 +363,12 @@ const AUTH_ERR = {
 };
 const authMsg = (e) => AUTH_ERR[e.message] || (/at least 6/.test(e.message) ? 'كلمة المرور لازم تكون 6 حروف على الأقل' : /valid email|invalid format/i.test(e.message) ? 'الإيميل مكتوب غلط' : /rate limit/i.test(e.message) ? 'محاولات كتير، جرّب بعد شوية' : 'حصل خطأ: ' + (e.message || e));
 
-let authUI = null, authUI_showReset = null;
+// رسالة حالة/خطأ بتتقرأ تلقائياً لقارئ الشاشة لما نصها يتغير
+const liveMsg = () => { const d = el('div', 'msg'); d.setAttribute('role', 'alert'); return d; };
+const markInvalid = (fields, msgEl) => fields.forEach((f) => { f.setAttribute('aria-invalid', 'true'); if (msgEl && msgEl.id) f.setAttribute('aria-describedby', msgEl.id); });
+const clearInvalid = (fields) => fields.forEach((f) => { f.removeAttribute('aria-invalid'); f.removeAttribute('aria-describedby'); });
+
+let authUI = null, authUI_showReset = null, authSeq = 0;
 export function openAuth(reason) {
   if (!configured) { toast('الموقع لسه مش مربوط بقاعدة البيانات'); return Promise.resolve(null); }
   return new Promise((resolve) => {
@@ -321,12 +376,16 @@ export function openAuth(reason) {
       const M = makeModal('أهلاً بيك');
       const tabs = el('div', 'auth-tabs'), tIn = el('button', 'on', 'تسجيل الدخول'), tUp = el('button', '', 'إنشاء حساب');
       tabs.append(tIn, tUp);
-      const form = el('form', 'auth-form'); form.noValidate = true;
+      const aid = ++authSeq;
+      tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'تسجيل الدخول أو إنشاء حساب');
+      tIn.id = 'auth-tab-in-' + aid; tUp.id = 'auth-tab-up-' + aid;
+      [tIn, tUp].forEach((t) => { t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', String(t === tIn)); });
+      const form = el('form', 'auth-form'); form.noValidate = true; form.setAttribute('role', 'tabpanel'); form.setAttribute('aria-labelledby', tIn.id);
       const lName = el('label', '', 'الاسم'), name = el('input'); name.placeholder = 'اسمك اللي هيظهر في التعليقات'; name.maxLength = 60; name.autocomplete = 'name';
       const lMail = el('label', '', 'الإيميل'), mail = el('input'); mail.type = 'email'; mail.dir = 'ltr'; mail.autocomplete = 'email';
       const lPw = el('label', '', 'كلمة المرور'), pw = el('input'); pw.type = 'password'; pw.dir = 'ltr'; pw.minLength = 6;
       const lAv = el('label', '', 'صورتك الشخصية (اختياري)'), av = el('input'); av.type = 'file'; av.accept = 'image/*';
-      const msg = el('div', 'msg'), go = el('button', 'btn clay', 'دخول'); go.type = 'submit';
+      const msg = liveMsg(), go = el('button', 'btn clay', 'دخول'); go.type = 'submit'; msg.id = 'auth-msg-' + aid;
       const forgot = el('button', 'linkbtn', 'هل نسيت كلمة المرور؟'); forgot.type = 'button';
       form.append(lName, name, lMail, mail, lPw, pw, lAv, av, msg, go, forgot);
       M.s.append(tabs, form);
@@ -339,7 +398,7 @@ export function openAuth(reason) {
       const rPw = el('input'); rPw.type = 'password'; rPw.dir = 'ltr'; rPw.placeholder = 'كلمة المرور الجديدة (6 حروف على الأقل)'; rPw.autocomplete = 'new-password'; rPw.hidden = true;
       const rPw2 = el('input'); rPw2.type = 'password'; rPw2.dir = 'ltr'; rPw2.placeholder = 'أعد كتابة كلمة المرور الجديدة'; rPw2.autocomplete = 'new-password'; rPw2.hidden = true;
       const rGo = el('button', 'btn clay', 'تغيير كلمة المرور'); rGo.type = 'button'; rGo.hidden = true;
-      const rMsg = el('div', 'msg'), rBack = el('button', 'linkbtn', '‹ الرجوع لتسجيل الدخول'); rBack.type = 'button';
+      const rMsg = liveMsg(), rBack = el('button', 'linkbtn', '‹ الرجوع لتسجيل الدخول'); rBack.type = 'button';
       rf.append(rInfo, rMail, rSend, rCode, rPw, rPw2, rGo, rMsg, rBack); M.s.append(rf);
       const showReset = (on) => { rf.hidden = !on; form.hidden = on; tabs.hidden = on; if (on) { rMsg.textContent = ''; rMail.value = authUI.mail.value; rCode.hidden = rPw.hidden = rPw2.hidden = rGo.hidden = true; rSend.textContent = 'إرسال الكود'; M.h.textContent = 'استرجاع كلمة المرور'; } };
       forgot.onclick = () => showReset(true); rBack.onclick = () => { showReset(false); M.h.textContent = 'سجّل دخولك للمتابعة'; };
@@ -369,24 +428,32 @@ export function openAuth(reason) {
       };
       authUI_showReset = showReset;
       authUI = { M, tIn, tUp, name, mail, pw, av, msg, go, lName, lAv, mode: 'in', done: null };
+      [[lName, name, 'name'], [lMail, mail, 'mail'], [lPw, pw, 'pw'], [lAv, av, 'av']].forEach(([l, i, k]) => { i.id = 'auth-' + k + '-' + aid; l.htmlFor = i.id; });
+      rMail.setAttribute('aria-label', 'الإيميل'); rCode.setAttribute('aria-label', 'الكود اللي وصلك على الإيميل'); rPw.setAttribute('aria-label', 'كلمة المرور الجديدة'); rPw2.setAttribute('aria-label', 'إعادة كتابة كلمة المرور الجديدة');
       const setMode = (m) => {
         authUI.mode = m; tIn.classList.toggle('on', m === 'in'); tUp.classList.toggle('on', m === 'up');
+        tIn.setAttribute('aria-selected', String(m === 'in')); tUp.setAttribute('aria-selected', String(m === 'up')); form.setAttribute('aria-labelledby', m === 'in' ? tIn.id : tUp.id);
+        clearInvalid([name, mail, pw]);
         [lName, name, lAv, av].forEach((x) => (x.hidden = m === 'in')); forgot.hidden = m !== 'in'; go.textContent = m === 'in' ? 'دخول' : 'إنشاء الحساب'; msg.textContent = '';
         pw.autocomplete = m === 'in' ? 'current-password' : 'new-password';
       };
       authUI.setMode = setMode; tIn.type = tUp.type = 'button';
       tIn.onclick = () => setMode('in'); tUp.onclick = () => setMode('up');
+      tabs.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault(); const t = e.target === tIn ? tUp : tIn; t.click(); t.focus();
+      });
       M.m.addEventListener('closed', () => { if (authUI.done) { const d = authUI.done; authUI.done = null; d(null); } });
       form.onsubmit = async (e) => {
-        e.preventDefault(); msg.className = 'msg'; msg.textContent = ''; go.disabled = true;
+        e.preventDefault(); msg.className = 'msg'; msg.textContent = ''; go.disabled = true; clearInvalid([name, mail, pw]);
         try {
           const email = mail.value.trim(), password = pw.value;
-          if (!email || !password) throw new Error('invalid format');
+          if (!email || !password) { markInvalid([!email ? mail : pw], msg); throw new Error('invalid format'); }
           let user;
           if (authUI.mode === 'in') {
             const { data, error } = await signIn(email, password); if (error) throw error; user = data.user;
           } else {
-            const nm = name.value.trim(); if (!nm) { msg.textContent = 'اكتب اسمك'; return; }
+            const nm = name.value.trim(); if (!nm) { msg.textContent = 'اكتب اسمك'; markInvalid([name], msg); name.focus(); return; }
             const { data, error } = await signUp(email, password, nm); if (error) throw error;
             user = data.user;
             if (!data.session) { msg.className = 'msg ok'; msg.textContent = 'اتبعتلك رسالة تأكيد على الإيميل. أكدها وبعدين سجّل دخول.'; return; }
@@ -394,7 +461,14 @@ export function openAuth(reason) {
           }
           window.dispatchEvent(new Event('profile-changed'));
           const d = authUI.done; authUI.done = null; M.close(); if (d) d(user);
-        } catch (er) { msg.textContent = authMsg(er); } finally { go.disabled = false; }
+        } catch (er) {
+          msg.textContent = authMsg(er);
+          const em = er.message || '';
+          if (/valid email|invalid format/i.test(em)) { if (!mail.value.trim() || !pw.value) markInvalid([!mail.value.trim() ? mail : pw], msg); else markInvalid([mail], msg); }
+          else if (/at least 6/.test(em)) markInvalid([pw], msg);
+          else if (/Invalid login credentials/.test(em)) markInvalid([mail, pw], msg);
+          else if (/already registered/.test(em)) markInvalid([mail], msg);
+        } finally { go.disabled = false; }
       };
     }
     authUI.M.h.textContent = reason || 'سجّل دخولك للمتابعة';
@@ -415,10 +489,11 @@ async function openProfile() {
     const M = makeModal('حسابي');
     const wrap = el('div', 'auth-form'), pic = el('div'), lName = el('label', '', 'الاسم'), name = el('input'); name.maxLength = 60;
     const lAv = el('label', '', 'تغيير الصورة الشخصية'), av = el('input'); av.type = 'file'; av.accept = 'image/*';
-    const msg = el('div', 'msg'), save = el('button', 'btn clay', 'حفظ'), out = el('button', 'btn glass-btn', 'تسجيل الخروج');
+    const msg = liveMsg(), save = el('button', 'btn clay', 'حفظ'), out = el('button', 'btn glass-btn', 'تسجيل الخروج');
+    name.id = 'prof-name'; lName.htmlFor = name.id; av.id = 'prof-av'; lAv.htmlFor = av.id;
     wrap.append(pic, lName, name, lAv, av, msg, save);
-    const pw = el('details', 'pwbox'), pws = el('summary', '', 'تغيير كلمة المرور'), np1 = el('input'), np2 = el('input'), pmsg = el('div', 'msg'), pgo = el('button', 'btn glass-btn', 'حفظ كلمة المرور الجديدة');
-    [np1, np2].forEach((i) => { i.type = 'password'; i.dir = 'ltr'; i.autocomplete = 'new-password'; }); np1.placeholder = 'كلمة المرور الجديدة (6 حروف على الأقل)'; np2.placeholder = 'أعد كتابتها';
+    const pw = el('details', 'pwbox'), pws = el('summary', '', 'تغيير كلمة المرور'), np1 = el('input'), np2 = el('input'), pmsg = liveMsg(), pgo = el('button', 'btn glass-btn', 'حفظ كلمة المرور الجديدة');
+    [np1, np2].forEach((i) => { i.type = 'password'; i.dir = 'ltr'; i.autocomplete = 'new-password'; }); np1.placeholder = 'كلمة المرور الجديدة (6 حروف على الأقل)'; np2.placeholder = 'أعد كتابتها'; np1.setAttribute('aria-label', 'كلمة المرور الجديدة'); np2.setAttribute('aria-label', 'إعادة كتابة كلمة المرور الجديدة');
     pw.append(pws, np1, np2, pmsg, pgo); wrap.append(pw, out); M.s.append(wrap);
     pgo.onclick = async () => {
       pmsg.className = 'msg'; pmsg.textContent = '';
@@ -500,19 +575,30 @@ let lb = null;
 export function openLightbox(items, start = 0) {
   if (!lb) {
     const root = el('div', 'lightbox'), img = el('img'), cap = el('p'), prev = el('button', 'nav-b prev', '›'), next = el('button', 'nav-b next', '‹'), cl = el('button', 'close'); cl.append(icon('close'));
+    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'معرض الصور');
+    prev.type = next.type = cl.type = 'button';
+    prev.setAttribute('aria-label', 'السابق'); next.setAttribute('aria-label', 'التالي'); cl.setAttribute('aria-label', 'إغلاق');
     root.append(img, cap, prev, next, cl); document.body.append(root);
-    lb = { root, img, cap, i: 0, items: [] };
-    const show = (n) => { lb.i = (n + lb.items.length) % lb.items.length; const it = lb.items[lb.i]; img.src = it.url; cap.textContent = it.caption || ''; prev.hidden = next.hidden = lb.items.length < 2; };
+    lb = { root, img, cap, cl, i: 0, items: [], prevFocus: null };
+    const show = (n) => { lb.i = (n + lb.items.length) % lb.items.length; const it = lb.items[lb.i]; img.hidden = false; delete img.dataset.bad; img.alt = it.caption || ''; img.src = it.url; cap.textContent = it.caption || ''; prev.hidden = next.hidden = lb.items.length < 2; };
     lb.show = show;
     prev.onclick = (e) => { e.stopPropagation(); show(lb.i - 1); }; next.onclick = (e) => { e.stopPropagation(); show(lb.i + 1); };
-    const close = () => { root.classList.remove('on'); document.body.style.overflow = ''; };
+    const close = () => {
+      const k = modalStack.indexOf(lb.layer), was = k >= 0;
+      root.classList.remove('on'); if (was) modalStack.splice(k, 1); unlockScroll();
+      if (was) { const p = lb.prevFocus; lb.prevFocus = null; restoreFocus(p); }
+    };
+    lb.close = close;
+    lb.layer = { root, close, onKey: (e) => { if (e.key === 'ArrowLeft') show(lb.i + 1); else if (e.key === 'ArrowRight') show(lb.i - 1); } };
+    layerKeys();
     cl.onclick = close; root.onclick = (e) => { if (e.target === root) close(); };
-    addEventListener('keydown', (e) => { if (!root.classList.contains('on')) return; if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') show(lb.i + 1); if (e.key === 'ArrowRight') show(lb.i - 1); });
     let sx = null;
     root.addEventListener('touchstart', (e) => (sx = e.touches[0].clientX), { passive: true });
     root.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) show(lb.i + (dx < 0 ? 1 : -1)); });
   }
-  lb.items = items; lb.show(start); lb.root.classList.add('on'); document.body.style.overflow = 'hidden';
+  if (!modalStack.includes(lb.layer)) { lb.prevFocus = document.activeElement; modalStack.push(lb.layer); }
+  lb.items = items; lb.show(start); lb.root.classList.add('on'); lockScroll();
+  lb.cl.focus({ preventScroll: true }); requestAnimationFrame(() => { if (lb.root.classList.contains('on') && !lb.root.contains(document.activeElement)) lb.cl.focus({ preventScroll: true }); });
 }
 
 // لو الاتصال بقاعدة البيانات اتحجب (شبكة مدرسة مثلاً) نبّه الزائر بدل ما الصفحة تفضل فاضية
@@ -528,7 +614,8 @@ addEventListener('sb-offline', () => {
 // ---------- فتح رابط استرجاع كلمة المرور ----------
 function openRecovery() {
   const M = makeModal('اختار كلمة مرور جديدة');
-  const f = el('div', 'auth-form'), a = el('input'), b = el('input'), msg = el('div', 'msg'), go = el('button', 'btn clay', 'حفظ كلمة المرور');
+  const f = el('div', 'auth-form'), a = el('input'), b = el('input'), msg = liveMsg(), go = el('button', 'btn clay', 'حفظ كلمة المرور');
+  a.setAttribute('aria-label', 'كلمة المرور الجديدة'); b.setAttribute('aria-label', 'إعادة كتابة كلمة المرور الجديدة');
   [a, b].forEach((i) => { i.type = 'password'; i.dir = 'ltr'; i.autocomplete = 'new-password'; });
   a.placeholder = 'كلمة المرور الجديدة (6 حروف على الأقل)'; b.placeholder = 'أعد كتابتها';
   f.append(a, b, msg, go); M.s.append(f); M.open();
@@ -549,7 +636,7 @@ if (window.__recoveryError) setTimeout(() => toast('الرابط انتهت صل
 (() => {
   const fix = (i) => {
     if (i.dataset.fallback && !i.dataset.fbDone) { i.dataset.fbDone = '1'; i.src = i.dataset.fallback; }
-    else if (i.hasAttribute('data-hide-on-error')) { i.dataset.bad = 1; i.hidden = true; }
+    else if (i.dataset.fallback || i.hasAttribute('data-hide-on-error')) { i.dataset.bad = 1; i.hidden = true; }
   };
   document.addEventListener('error', (e) => { if (e.target && e.target.tagName === 'IMG') fix(e.target); }, true);
   const sweep = () => document.querySelectorAll('img[data-fallback],img[data-hide-on-error]').forEach((i) => { if (i.complete && i.naturalWidth === 0 && i.getAttribute('src')) fix(i); });

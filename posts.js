@@ -1,5 +1,5 @@
-import { sb, list, insert, update, remove, profilesMap, currentUser, myProfile, onAuth, youtubeId } from './db.js?v=4';
-import { $, el, icon, labeled, mountChrome, avatarEl, fmtTime, openLightbox, requireLogin, toast, makeModal, observeReveal } from './ui.js?v=9';
+import { sb, list, insert, update, remove, profilesMap, currentUser, myProfile, onAuth, youtubeId } from './db.js?v=5';
+import { $, el, icon, labeled, mountChrome, avatarEl, fmtTime, openLightbox, requireLogin, toast, makeModal, observeReveal } from './ui.js?v=10';
 const pickerSet = new Set();
 document.addEventListener('click', (e) => { pickerSet.forEach((p) => { if (!p.wrap.isConnected) pickerSet.delete(p); else if (!p.wrap.contains(e.target)) p.picker.classList.remove('on'); }); });
 document.querySelector('.sb-ic')?.append(icon('search')); { const cq = document.getElementById('clearQ'); if (cq) { cq.textContent = ''; cq.append(icon('close')); } }

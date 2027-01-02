@@ -15,6 +15,15 @@ export async function list(table, f = (q) => q) {
   }
   return data || [];
 }
+// زي list لكن بيرجّع الخطأ بدل ما يبلّغ الواجهة (للاستخدام مع إعادة المحاولة)
+export async function listStrict(table, f = (q) => q) {
+  if (!sb) return { rows: [], error: null };
+  try {
+    const { data, error } = await f(sb.from(table).select('*'));
+    if (error) return { rows: [], error };
+    return { rows: data || [], error: null };
+  } catch (e) { return { rows: [], error: e || new Error('error') }; }
+}
 export async function insert(table, row) {
   const { data, error } = await sb.from(table).insert(row).select().single();
   if (error) throw error;
@@ -135,23 +144,34 @@ async function prepareImage(file, opts) {
   catch (e) { throw new Error('تعذّر تجهيز الصورة، جرّب صورة تانية'); }
 }
 // رابط قابل للعرض: الروابط العامة زي ما هي، والخاصة بتتحوّل لرابط مؤقت (ساعة)
-const sigCache = new Map();
+const sigCache = new Map(), sigPending = new Map();
 export async function showUrl(ref) {
   if (!ref) return '';
   if (!isPrivateRef(ref)) return /^https?:\/\//i.test(ref) ? ref : '';
   const hit = sigCache.get(ref); if (hit && hit.exp > Date.now()) return hit.url;
-  const { data, error } = await sb.storage.from(PRIV).createSignedUrl(ref.slice(PRIV_PREFIX.length), 3600);
-  if (error || !data) return '';
-  sigCache.set(ref, { url: data.signedUrl, exp: Date.now() + 50 * 60 * 1000 });
-  return data.signedUrl;
+  if (sigPending.has(ref)) return sigPending.get(ref);
+  const p = (async () => {
+    try {
+      if (!sb) return '';
+      const { data, error } = await sb.storage.from(PRIV).createSignedUrl(ref.slice(PRIV_PREFIX.length), 3600);
+      if (error || !data) return '';
+      sigCache.set(ref, { url: data.signedUrl, exp: Date.now() + 50 * 60 * 1000 });
+      return data.signedUrl;
+    } catch (e) { return ''; }
+    finally { sigPending.delete(ref); }
+  })();
+  sigPending.set(ref, p);
+  return p;
 }
 // نقل الصور الخاصة للـ bucket العام عند النشر. بيرجع { urls, done } — done() بتمسح الأصول الخاصة بعد نجاح الحفظ، undo() بتمسح النسخ لو فشل
-export async function publishImages(refs) {
+export async function publishImages(refs, ownerId) {
   const out = [], copied = [], priv = [];
   try {
     for (const r of refs) {
       if (!isPrivateRef(r)) { out.push(r); continue; }
-      const src = r.slice(PRIV_PREFIX.length), dest = 'works/' + src.split('/').slice(2).join('/');
+      const src = r.slice(PRIV_PREFIX.length);
+      if (ownerId && src.split('/')[1] !== String(ownerId)) throw new Error('صورة لا تخص صاحب العمل');
+      const dest = 'works/' + src.split('/').slice(2).join('/');
       const { error } = await sb.storage.from(PRIV).copyTo(src, 'media', dest);
       if (error) throw new Error('تعذّر نقل صورة للنشر: ' + (error.message || ''));
       copied.push(dest); priv.push(src);
