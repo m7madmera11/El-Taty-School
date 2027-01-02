@@ -1,6 +1,6 @@
-import { list, myProfile, getSettings, configured, sb, insert } from './db.js?v=4';
+import { list, myProfile, getSettings, configured, sb, insert } from './db.js?v=5';
 import { qrCanvas } from './qr.js?v=1';
-import { $, el, mountChrome, fmtDate, localDate } from './ui.js?v=9';
+import { $, el, mountChrome, fmtDate, localDate } from './ui.js?v=10';
 
 
 // ---- رسم الشهادة على canvas وتحويلها لملف PDF حقيقي (من غير مكتبات خارجية) ----

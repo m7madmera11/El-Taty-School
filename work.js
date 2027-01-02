@@ -1,5 +1,5 @@
-import { list, sb, currentUser, showUrl, imagesOf } from './db.js?v=4';
-import { $, el, icon, labeled, mountChrome, openLightbox, requireLogin, toast, fmtDate } from './ui.js?v=9';
+import { list, sb, currentUser, showUrl, imagesOf } from './db.js?v=5';
+import { $, el, icon, labeled, mountChrome, openLightbox, requireLogin, toast, fmtDate } from './ui.js?v=10';
 
 const CATMAP = { tech: 'البرمجة والتكنولوجيا', art: 'الرسم والفنون', science: 'الأبحاث العلمية', innovation: 'الابتكارات', literature: 'الأعمال الأدبية' };
 (async () => {
@@ -12,7 +12,12 @@ const CATMAP = { tech: 'البرمجة والتكنولوجيا', art: 'الرس
   const refs = imagesOf(w);
   if (refs.length) {
     const g = el('div', 'wp-gal' + (refs.length > 1 ? ' multi' : '')), urls = [];
-    const open = (k) => openLightbox(urls.map((u, n) => ({ url: u, caption: (w.title || '') + (urls.length > 1 ? ' (' + (n + 1) + '/' + urls.length + ')' : '') })).filter((x) => x.url), k);
+    const open = (k) => {
+      const items = urls.map((u, n) => ({ url: u, n })).filter((x) => x.url);
+      const pos = items.findIndex((x) => x.n === k);
+      if (pos < 0) return;
+      openLightbox(items.map((x, m) => ({ url: x.url, caption: (w.title || '') + (items.length > 1 ? ' (' + (m + 1) + '/' + items.length + ')' : '') })), pos);
+    };
     const btns = refs.map((r, k) => { const b = el('button', 'wp-img'), i = el('img'); i.alt = (w.title || '') + ' ' + (k + 1); b.type = 'button'; b.append(i); b.onclick = () => open(k); g.append(b); return { b, i }; });
     box.append(g);
     refs.forEach((r, k) => showUrl(r).then((u) => { urls[k] = u; if (u) btns[k].i.src = u; else btns[k].b.remove(); }));

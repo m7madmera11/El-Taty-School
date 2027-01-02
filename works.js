@@ -1,5 +1,5 @@
-import { list, sb, currentUser, uploadFile, uploadPrivate, removeImageRef, showUrl, imagesOf } from './db.js?v=4';
-import { $, el, icon, labeled, mountChrome, makeModal, observeReveal, requireLogin, toast } from './ui.js?v=9';
+import { list, listStrict, sb, currentUser, uploadFile, uploadPrivate, removeImageRef, showUrl, imagesOf } from './db.js?v=5';
+import { $, el, icon, labeled, mountChrome, makeModal, observeReveal, requireLogin, toast } from './ui.js?v=10';
 
 export const CATS = [['tech', 'البرمجة والتكنولوجيا'], ['art', 'الرسم والفنون'], ['science', 'الأبحاث العلمية'], ['innovation', 'الابتكارات'], ['literature', 'الأعمال الأدبية']];
 const CATMAP = Object.fromEntries(CATS);
@@ -7,13 +7,14 @@ const CATMAP = Object.fromEntries(CATS);
 const PAGE = 12;
 (async () => {
   await mountChrome('works.html');
+  if (!sb) { const b0 = $('#works'); if (b0) b0.append(el('div', 'empty glass', 'سيتم عرض أعمال الطلاب قريباً')); return; }
   // عدّاد الإعجابات: من الداتابيز مباشرة (RPC). لو مش متاح نرجع للطريقة القديمة
   const count = {};
   const loadCounts = async () => {
     try { const { data, error } = await sb.rpc('work_like_counts'); if (!error && Array.isArray(data)) { data.forEach((r) => { count[r.work_id] = Number(r.likes) || 0; }); return; } } catch (e) { /* نكمل */ }
     (await list('work_likes', (q) => q)).forEach((l) => { count[l.work_id] = (count[l.work_id] || 0) + 1; });
   };
-  let cat = '', year = '', q = '', works = [], done = false, busy = false;
+  let cat = '', year = '', q = '', works = [], done = false, gen = 0, inflight = null;
   const [, yearRows] = await Promise.all([loadCounts(), sb.from('works').select('school_year')]);
   const years = [...new Set(((yearRows && yearRows.data) || []).map((w) => w.school_year).filter(Boolean))].sort().reverse();
   const norm = (x) => (x || '').toString().toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
@@ -21,16 +22,33 @@ const PAGE = 12;
   const more = el('button', 'btn glass-btn', 'عرض المزيد'); more.type = 'button'; more.hidden = true;
   box.after(more);
 
-  const fetchPage = async () => {
-    if (busy || done) return;
-    busy = true; more.disabled = true;
-    const from = works.length;
-    const rows = await list('works', (qq) => { qq = qq.order('created_at', { ascending: false }).order('id'); if (cat) qq = qq.eq('category', cat); if (year) qq = qq.eq('school_year', year); return qq.range(from, from + PAGE - 1); });
-    works = works.concat(rows); if (rows.length < PAGE) done = true;
-    busy = false; more.disabled = false;
+  // gen: بيتزوّد مع كل reset عشان أي طلب قديم يتجاهل نتيجته. fetchPage بترجّع true لو نجح الطلب وما اتلغاش
+  const fetchPage = () => {
+    if (done) return Promise.resolve(true);
+    if (inflight) return inflight;
+    const my = gen; more.disabled = true;
+    const p = (async () => {
+      const from = works.length;
+      const { rows, error } = await listStrict('works', (qq) => { qq = qq.order('created_at', { ascending: false }).order('id'); if (cat) qq = qq.eq('category', cat); if (year) qq = qq.eq('school_year', year); return qq.range(from, from + PAGE - 1); });
+      if (my !== gen) return false;
+      if (error) { toast('تعذّر التحميل، حاول تاني'); return false; }
+      works = works.concat(rows); if (rows.length < PAGE) done = true;
+      return true;
+    })().finally(() => { if (inflight === p) inflight = null; if (my === gen) more.disabled = false; });
+    inflight = p;
+    return p;
   };
-  const reset = async () => { works = []; done = false; await fetchPage(); if (q) await loadAll(); draw(); };
-  const loadAll = async () => { let guard = 0; while (!done && guard++ < 40) await fetchPage(); };
+  const loadAll = async () => {
+    const my = gen; let guard = 0;
+    while (!done && guard++ < 40) { const ok = await fetchPage(); if (my !== gen || !ok) return false; }
+    return true;
+  };
+  const reset = async () => {
+    const my = ++gen; works = []; done = false; inflight = null; more.disabled = false;
+    await fetchPage(); if (my !== gen) return;
+    if (q) { await loadAll(); if (my !== gen) return; }
+    draw();
+  };
 
   const draw = () => {
     box.textContent = '';
@@ -53,19 +71,21 @@ const PAGE = 12;
     more.hidden = done;
     observeReveal(box);
   };
-  more.onclick = async () => { await fetchPage(); draw(); };
+  more.onclick = async () => { const my = gen; await fetchPage(); if (my === gen) draw(); };
 
   const cats = $('#wcats');
   [['', 'كل المجالات'], ...CATS].forEach(([v, t]) => { const b = el('button', v === cat ? 'on' : '', t); b.type = 'button'; b.dataset.v = v; b.onclick = () => { cat = v; [...cats.children].forEach((x) => x.classList.toggle('on', x.dataset.v === v)); reset(); }; cats.append(b); });
   if (years.length) { const ys = $('#wYear'); ys.hidden = false; [['', 'كل السنوات'], ...years.map((y) => [y, y])].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; ys.append(o); }); ys.onchange = () => { year = ys.value; reset(); }; }
-  let tm; $('#wq').oninput = (e) => { clearTimeout(tm); tm = setTimeout(async () => { q = e.target.value.trim(); if (q) await loadAll(); draw(); }, 250); };
+  let tm; $('#wq').oninput = (e) => { clearTimeout(tm); tm = setTimeout(async () => { q = e.target.value.trim(); const my = gen; if (q) await loadAll(); if (my === gen) draw(); }, 250); };
   await reset();
 
   // ---- إرسال عمل (يظهر بعد موافقة الإدارة)
   $('#submitWork').onclick = async () => {
     const u = await requireLogin('سجّل دخولك عشان تشارك عملك');
     if (!u) return;
+    document.querySelectorAll('.modal.submit-work').forEach((n) => n.remove());
     const M = makeModal('شارك عملك', 'هيتراجع من إدارة المدرسة قبل ما يظهر في الموقع.');
+    M.m.classList.add('submit-work'); M.m.addEventListener('closed', () => M.m.remove());
     const f = el('div', 'sform');
     const mk = (label, node) => { const w = el('div'); w.append(el('label', '', label), node); f.append(w); return node; };
     const title = mk('عنوان العمل', Object.assign(el('input', 'field'), { maxLength: 120 }));
@@ -92,7 +112,7 @@ const PAGE = 12;
           row = { ...row, image_url: '', images: refs };
         } catch (e) {
           // لو التخزين الخاص لسه مش متفعّل (update-9 ما اتشغلش): نرجع للطريقة القديمة بصورة واحدة
-          if (!/bucket|not found/i.test((e && e.message) || '')) throw e;
+          if (!/bucket not found/i.test((e && e.message) || '')) throw e;
           await Promise.all(refs.map((r) => removeImageRef(r))); refs.length = 0;
           const up = await uploadFile(files[0], 'submissions/' + u.id, { max: 1600 }); refs.push(up.url);
           row = { ...row, image_url: up.url };
